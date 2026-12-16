@@ -30,7 +30,7 @@ export default function PainelNegocio({ campo, onSalvo }: { campo: 'nome' | 'wha
     <FormPainel titulo="WhatsApp do negócio" resumo="Para o cliente falar com você pelo link." erro={erro} salvando={salvando} onSalvar={salvarTelefone}>
       <label className="campo-linha">
         <span className="so-leitor">WhatsApp do negócio</span>
-        <input type="tel" inputMode="tel" value={tel} onChange={(e) => setTel(e.target.value)} placeholder="(11) 98765-4321" />
+        <input type="tel" inputMode="tel" value={tel} onChange={(e) => setTel(e.target.value)} placeholder="(91) 98765-4321" />
       </label>
     </FormPainel>
   );

@@ -18,7 +18,7 @@ export function normalizePhone(raw: string): string | null {
   return null;
 }
 
-/** O WhatsApp gravado (só dígitos) para ler: "(11) 98765-4321" no Brasil, "+351…" fora. */
+/** O WhatsApp gravado (só dígitos) para ler: "(91) 98765-4321" no Brasil, "+351…" fora. */
 export function telefoneLegivel(digitos: string): string {
   if (!digitos.startsWith('55') || (digitos.length !== 12 && digitos.length !== 13)) return `+${digitos}`;
   const numero = digitos.slice(4);

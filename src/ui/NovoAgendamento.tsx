@@ -182,7 +182,7 @@ export default function NovoAgendamento({ inicial, agendamento, servicos, agenda
             )}
             <label>
               Telefone
-              <input type="tel" inputMode="tel" value={telefone} onChange={(e) => setTelefone(e.target.value)} placeholder="(11) 98765-4321" />
+              <input type="tel" inputMode="tel" value={telefone} onChange={(e) => setTelefone(e.target.value)} placeholder="(91) 98765-4321" />
             </label>
           </>
         )}

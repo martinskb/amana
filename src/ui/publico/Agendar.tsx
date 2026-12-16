@@ -8,6 +8,9 @@ import Esqueleto from '../Esqueleto';
 import Chuva from '../Chuva';
 import { IconeDireita, IconeEsquerda } from '../icones';
 import MarcaAmana from '../MarcaAmana';
+import { usePrefereMenosMovimento } from '../animacao';
+
+type Passo = 'quem' | 'dia' | 'horario' | 'dados';
 
 const DIAS_LONGOS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
@@ -50,6 +53,15 @@ export default function Agendar() {
   const [marcado, setMarcado] = useState<{ nome: string; inicio: string; servico: string | null; pessoa: string | null } | null>(null);
   const fichas = useRef<HTMLDivElement>(null);
   const rolarDias = (sentido: -1 | 1) => fichas.current?.scrollBy({ left: sentido * 3 * 70, behavior: 'smooth' });
+
+  // depois de cada escolha a tela desce sozinha para o passo seguinte (o passo só existe depois de renderizar)
+  const menosMovimento = usePrefereMenosMovimento();
+  const passos = useRef<Partial<Record<Passo, HTMLElement | null>>>({});
+  const [rolar, setRolar] = useState<{ alvo: Passo; n: number } | null>(null);
+  const irPara = (alvo: Passo) => setRolar((r) => ({ alvo, n: (r?.n ?? 0) + 1 }));
+  useEffect(() => {
+    if (rolar) passos.current[rolar.alvo]?.scrollIntoView?.({ behavior: menosMovimento ? 'auto' : 'smooth', block: 'start' });
+  }, [rolar, menosMovimento]);
 
   const carregar = useCallback(async () => {
     setFalhaCarga(false);
@@ -238,6 +250,7 @@ export default function Agendar() {
                     setErro(null);
                     // a pessoa escolhida não faz este serviço (ou ele não tem escolha): volta para Sem preferência
                     if (!s.com_escolha || !s.pessoas?.some((p) => p.id === pessoaId)) setPessoaId(null);
+                    irPara(s.com_escolha && (s.pessoas?.length ?? 0) > 0 ? 'quem' : 'dia');
                   }}
                 >
                   <span className="servico-nome">
@@ -259,7 +272,7 @@ export default function Agendar() {
 
         {comEscolha && (
           <>
-            <p className="capitulo">2 · com quem</p>
+            <p className="capitulo" ref={(el) => void (passos.current.quem = el)}>2 · com quem</p>
             <div className="servicos com-quem" role="group" aria-label="Com quem">
               <button
                 type="button"
@@ -267,6 +280,7 @@ export default function Agendar() {
                 onClick={() => {
                   setPessoaId(null);
                   setHorario(null);
+                  irPara('dia');
                 }}
               >
                 <span className="servico-nome">
@@ -287,6 +301,7 @@ export default function Agendar() {
                   onClick={() => {
                     setPessoaId(p.id);
                     setHorario(null);
+                    irPara('dia');
                   }}
                 >
                   <span className="servico-nome">
@@ -303,7 +318,11 @@ export default function Agendar() {
           </>
         )}
 
-        {(!comServico || servico) && <p className="capitulo">{passoDia} · dia</p>}
+        {(!comServico || servico) && (
+          <p className="capitulo" ref={(el) => void (passos.current.dia = el)}>
+            {passoDia} · dia
+          </p>
+        )}
         {(!comServico || servico) && (
         <div className="dias-faixa">
           <button type="button" className="red seta" aria-label="Dias anteriores" onClick={() => rolarDias(-1)}>
@@ -319,6 +338,7 @@ export default function Agendar() {
                 onClick={() => {
                   setDia(d);
                   setHorario(null);
+                  irPara('horario');
                 }}
               >
                 <span className="ficha-dia">{abreviaDia(d)}</span> <span className="ficha-num">{d.slice(8, 10)}</span>
@@ -331,11 +351,23 @@ export default function Agendar() {
         </div>
         )}
 
-        {dia && porDia.has(dia) && <p className="capitulo">{passoDia + 1} · horário</p>}
+        {dia && porDia.has(dia) && (
+          <p className="capitulo" ref={(el) => void (passos.current.horario = el)}>
+            {passoDia + 1} · horário
+          </p>
+        )}
         {dia && porDia.has(dia) && (
           <div key={dia} className="horarios" role="group" aria-label="Horários">
             {porDia.get(dia)!.map((h) => (
-              <button key={h} type="button" aria-pressed={horario === h} onClick={() => setHorario(h)}>
+              <button
+                key={h}
+                type="button"
+                aria-pressed={horario === h}
+                onClick={() => {
+                  setHorario(h);
+                  irPara('dados');
+                }}
+              >
                 {horaCurta(horaLocal(new Date(h), FUSO))}
               </button>
             ))}
@@ -343,7 +375,7 @@ export default function Agendar() {
         )}
 
         {horario && (
-          <form onSubmit={confirmar} className="formulario">
+          <form onSubmit={confirmar} className="formulario" ref={(el) => void (passos.current.dados = el)}>
             <p className="capitulo">{passoDia + 2} · seus dados</p>
             <p className="resumo-escolha">
               {servico ? `${servico.nome} · ${servico.duracao_min} min${nomePessoa ? ` · com ${nomePessoa}` : ''}` : null}
@@ -362,7 +394,7 @@ export default function Agendar() {
                 autoComplete="tel"
                 value={whats}
                 onChange={(e) => setWhats(e.target.value)}
-                placeholder="(11) 98765-4321"
+                placeholder="(91) 98765-4321"
               />
             </label>
             <p className="sutil">
