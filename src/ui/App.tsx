@@ -1,5 +1,5 @@
 import type { Session } from '@supabase/supabase-js';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ehErroDeConexao } from '../data/auth';
 import { getConfig } from '../data/configuracoes';
@@ -10,15 +10,17 @@ import { supabase } from '../data/supabase';
 import { apagarAgendaESessao, gravar, ler } from '../lib/cache';
 import { lembrarNome, nomeInicial } from '../lib/nomeNegocio';
 import type { Config, Pessoa } from '../types';
-import Agenda from './Agenda';
-import Configuracoes from './Configuracoes';
 import { ConfigContext } from './contexto';
 import Login from './Login';
 import TransicaoRota from './TransicaoRota';
 import Esqueleto from './Esqueleto';
-import Agendar from './publico/Agendar';
-import AgendaEquipe from './publico/AgendaEquipe';
 import SemConexao from './SemConexao';
+
+// o link do cliente não baixa o código da agenda do dono, e vice-versa
+const Agenda = lazy(() => import('./Agenda'));
+const Configuracoes = lazy(() => import('./Configuracoes'));
+const Agendar = lazy(() => import('./publico/Agendar'));
+const AgendaEquipe = lazy(() => import('./publico/AgendaEquipe'));
 
 /**
  * A config guardada no aparelho, se tiver o formato que esta versão do app espera.
@@ -126,6 +128,7 @@ function Telas() {
     <ConfigContext.Provider value={{ config, recarregar: carregar, semConexao, pessoas, recarregarPessoas: carregarPessoas }}>
       <HashRouter>
         <TransicaoRota>
+          <Suspense fallback={<Esqueleto />}>
           <Routes>
             <Route path="/" element={<Agenda />} />
             <Route path="/link" element={<Navigate to="/" replace />} />
@@ -136,6 +139,7 @@ function Telas() {
             <Route path="/clientes" element={<Navigate to="/config" replace />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          </Suspense>
         </TransicaoRota>
       </HashRouter>
     </ConfigContext.Provider>
@@ -153,9 +157,9 @@ function codigoDaEquipe(hash: string): string {
 
 export default function App() {
   // a página pública não pede login
-  if (window.location.hash.startsWith('#/agendar')) return <Agendar />;
+  if (window.location.hash.startsWith('#/agendar')) return <Suspense fallback={<Esqueleto />}><Agendar /></Suspense>;
   // o link da equipe também não pede login: o código está no endereço
-  if (window.location.hash.startsWith('#/equipe/')) return <AgendaEquipe codigo={codigoDaEquipe(window.location.hash)} />;
+  if (window.location.hash.startsWith('#/equipe/')) return <Suspense fallback={<Esqueleto />}><AgendaEquipe codigo={codigoDaEquipe(window.location.hash)} /></Suspense>;
   return <AppDoDono />;
 }
 
