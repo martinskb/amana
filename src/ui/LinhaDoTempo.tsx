@@ -5,6 +5,7 @@ import type { AgendamentoCompleto, Status } from '../types';
 import { usePrefereMenosMovimento } from './animacao';
 import { Circulado, NotaMao } from './Caneta';
 import { useConfig } from './contexto';
+import { nomesServicos } from '../lib/servicosDoAgendamento';
 import LinhaAgora, { noExpediente, posicaoDoAgora, useAgora } from './LinhaAgora';
 import { IconeMais } from './icones';
 import type { Item, ItemSemana } from './semana';
@@ -127,7 +128,7 @@ export default function LinhaDoTempo({ data, itens, modo, novos, chegaram, selec
               {novo && <NotaMao atraso={desenhar ? 700 : undefined}>marcou sozinho!</NotaMao>}
             </span>{' '}
             <span className="lt-sub">
-              {a.servico?.nome ?? 'sem serviço'}
+              {nomesServicos(a) ?? 'sem serviço'}
               {a.origem === 'link' && ' · pelo link'}
             </span>
             {novo && <span className="so-leitor">, novo, marcado pelo link</span>}

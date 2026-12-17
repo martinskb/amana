@@ -15,13 +15,13 @@ async function exportar(db: PGlite, chave = CHAVE) {
 }
 
 describe('backup no Drive: banco', { timeout: 30_000 }, () => {
-  it('exportar_backup com a chave certa devolve as sete chaves e os dados', async () => {
+  it('exportar_backup com a chave certa devolve todas as chaves e os dados', async () => {
     const db = await novoBanco();
     await comChave(db);
     await db.query(`insert into clientes (nome, telefone) values ('Ana', '5511987654321')`);
     const j = await exportar(db);
     expect(Object.keys(j).sort()).toEqual(
-      ['agendamentos', 'clientes', 'configuracoes', 'gerado_em', 'horarios_ajuste', 'pessoa_servicos', 'pessoas', 'servicos', 'versao'],
+      ['agendamento_servicos', 'agendamentos', 'clientes', 'configuracoes', 'gerado_em', 'horarios_ajuste', 'pessoa_servicos', 'pessoas', 'servicos', 'versao'],
     );
     expect(j.versao).toBe(2);
     // a pessoa única da migração, ligada aos serviços

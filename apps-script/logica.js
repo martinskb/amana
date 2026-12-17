@@ -85,6 +85,11 @@ function linhasAgendamentos(dados, fuso) {
   var clientes = porId(dados.clientes);
   var servicos = porId(dados.servicos);
   var pessoas = nomesDasPessoas(dados);
+  // vários serviços num agendamento (a partir da 0011): "Cabelo + Barba"
+  var itens = {};
+  (dados.agendamento_servicos || []).forEach(function (i) {
+    (itens[i.agendamento_id] = itens[i.agendamento_id] || []).push(i);
+  });
   var ordenados = (dados.agendamentos || []).slice().sort(function (a, b) {
     return new Date(a.inicio).getTime() - new Date(b.inicio).getTime();
   });
@@ -92,12 +97,16 @@ function linhasAgendamentos(dados, fuso) {
   ordenados.forEach(function (a) {
     var c = (a.cliente_id && clientes[a.cliente_id]) || {};
     var s = a.servico_id ? servicos[a.servico_id] : null;
+    var nomesItens = (itens[a.id] || [])
+      .sort(function (x, y) { return x.ordem - y.ordem; })
+      .map(function (i) { return servicos[i.servico_id] ? servicos[i.servico_id].nome : null; })
+      .filter(Boolean);
     linhas.push([
       dataBr(a.inicio, fuso),
       horaBr(a.inicio, fuso),
       c.nome || a.cliente_nome || '',
       c.telefone || '',
-      s ? s.nome : '—',
+      nomesItens.length > 1 ? nomesItens.join(' + ') : s ? s.nome : '—',
       (a.pessoa_id && pessoas[a.pessoa_id]) || '',
       SITUACOES[a.status] || a.status,
       a.origem === 'link' ? 'Link' : 'Dono',

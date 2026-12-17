@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { agendarPublico, getHorariosPublicos } from '../../data/publico';
+import { agendarPublico, getHorariosPublicos, getHorariosServicos } from '../../data/publico';
 import { supabase } from '../../data/supabase';
 import { abreviaDia, dataLocal, diaDaSemana, FUSO, horaCurta, horaLocal } from '../../lib/slots';
 import { MSG_WHATSAPP_INVALIDO, normalizePhone, waLink } from '../../lib/whatsapp';
-import type { ErroPublico, HorariosPublicos } from '../../types';
+import type { CombinacaoPublica, ErroPublico, HorariosPublicos, ServicoPublico } from '../../types';
 import Esqueleto from '../Esqueleto';
 import Chuva from '../Chuva';
 import { IconeDireita, IconeEsquerda } from '../icones';
 import MarcaAmana from '../MarcaAmana';
+import { formatarPreco } from '../../lib/preco';
 import { usePrefereMenosMovimento } from '../animacao';
 
 type Passo = 'quem' | 'dia' | 'horario' | 'dados';
@@ -40,7 +41,9 @@ function resumo(iso: string) {
 export default function Agendar() {
   const [dados, setDados] = useState<HorariosPublicos | null>(null);
   const [falhaCarga, setFalhaCarga] = useState(false);
-  const [servicoId, setServicoId] = useState<string | null>(null);
+  // o cliente pode marcar mais de um serviço: a duração é a soma e quem atende faz todos
+  const [servicoIds, setServicoIds] = useState<string[]>([]);
+  const [combinacao, setCombinacao] = useState<{ chave: string; dados: CombinacaoPublica | null } | null>(null);
   // null = Sem preferência
   const [pessoaId, setPessoaId] = useState<string | null>(null);
   const [dia, setDia] = useState<string | null>(null);
@@ -81,11 +84,43 @@ export default function Agendar() {
     void carregar();
   }, [carregar]);
 
+  // dois ou mais serviços: pede ao banco os horários em que a soma cabe, só de quem faz todos
+  useEffect(() => {
+    if (servicoIds.length < 2) return;
+    const chaveAtual = servicoIds.join(',');
+    let atual = true;
+    getHorariosServicos(supabase, servicoIds).then(
+      (dados) => atual && setCombinacao({ chave: chaveAtual, dados }),
+      () => atual && setCombinacao({ chave: chaveAtual, dados: null }),
+    );
+    return () => {
+      atual = false;
+    };
+  }, [servicoIds]);
+
   // Com serviços ativos, o cliente escolhe um e os horários são os em que ele cabe inteiro.
   // Sem nenhum (ou banco sem a 0005), segue como antes: blocos simples, sem serviço.
   const servicos = dados?.servicos ?? [];
   const comServico = servicos.length > 0;
-  const servico = servicos.find((s) => s.id === servicoId) ?? null;
+  const selecionados = servicoIds.map((id) => servicos.find((s) => s.id === id)).filter((s): s is ServicoPublico => !!s);
+  const varios = selecionados.length > 1;
+  const chave = servicoIds.join(',');
+  // um serviço: os horários já vieram no link; dois ou mais: o banco calcula a combinação (null = não deu)
+  const combinada = varios && combinacao?.chave === chave ? combinacao.dados : undefined;
+  const calculando = varios && combinacao?.chave !== chave;
+  const servico: Pick<ServicoPublico, 'horarios' | 'pessoas' | 'com_escolha'> | null = !selecionados.length
+    ? null
+    : !varios
+      ? selecionados[0]
+      : combinada?.ok
+        ? { horarios: combinada.horarios ?? [], pessoas: combinada.pessoas, com_escolha: combinada.com_escolha }
+        : null;
+  const duracaoEscolha = varios ? (combinada?.duracao_min ?? 0) : (selecionados[0]?.duracao_min ?? 0);
+  const nomeEscolha = selecionados.map((s) => s.nome).join(' + ');
+  const comPreco = selecionados.filter((s) => s.preco_centavos != null);
+  const totalEscolha = comPreco.reduce((soma, s) => soma + (s.preco_centavos ?? 0), 0);
+  const semPreco = selecionados.filter((s) => s.preco_centavos == null).map((s) => s.nome);
+  const textoTotal = comPreco.length ? `Total: ${formatarPreco(totalEscolha)}${semPreco.length ? ` (${semPreco.join(', ')} sem preço)` : ''}` : null;
   // passo "com quem": o banco diz quando há escolha (alguém com nome e mais de uma pessoa faz o serviço)
   const comEscolha = !!servico?.com_escolha && (servico.pessoas?.length ?? 0) > 0;
   const nomes = new Map((dados?.pessoas ?? []).map((p) => [p.id, p.nome]));
@@ -119,17 +154,18 @@ export default function Agendar() {
     try {
       // com "+": o servidor normaliza de novo e um número estrangeiro não vira brasileiro
       // Sem preferência não manda a pessoa: o banco escolhe
+      const enviarServicos = servicoIds.length > 1 ? servicoIds : (servicoIds[0] ?? null);
       const r = daPessoa
-        ? await agendarPublico(supabase, nomeLimpo, `+${tel}`, horario, servico?.id ?? null, daPessoa.id)
-        : await agendarPublico(supabase, nomeLimpo, `+${tel}`, horario, servico?.id ?? null);
+        ? await agendarPublico(supabase, nomeLimpo, `+${tel}`, horario, enviarServicos, daPessoa.id)
+        : await agendarPublico(supabase, nomeLimpo, `+${tel}`, horario, enviarServicos);
       if (r.ok) {
-        setMarcado({ nome: nomeLimpo, inicio: r.inicio, servico: servico?.nome ?? null, pessoa: r.pessoa ?? null });
+        setMarcado({ nome: nomeLimpo, inicio: r.inicio, servico: nomeEscolha || null, pessoa: r.pessoa ?? null });
       } else if (r.erro === 'link_fechado') {
         setFechado(true);
       } else {
         setErro(MENSAGENS[r.erro]);
         if (r.erro === 'servico_invalido') {
-          setServicoId(null);
+          setServicoIds([]);
           setPessoaId(null);
           setDia(null);
         }
@@ -242,19 +278,17 @@ export default function Agendar() {
                 <button
                   key={s.id}
                   type="button"
-                  aria-pressed={servicoId === s.id}
+                  aria-pressed={servicoIds.includes(s.id)}
                   disabled={s.horarios.length === 0}
                   onClick={() => {
-                    setServicoId(s.id);
+                    setServicoIds((ids) => (ids.includes(s.id) ? ids.filter((x) => x !== s.id) : [...ids, s.id]));
                     setHorario(null);
+                    setPessoaId(null); // a combinação muda quem faz tudo
                     setErro(null);
-                    // a pessoa escolhida não faz este serviço (ou ele não tem escolha): volta para Sem preferência
-                    if (!s.com_escolha || !s.pessoas?.some((p) => p.id === pessoaId)) setPessoaId(null);
-                    irPara(s.com_escolha && (s.pessoas?.length ?? 0) > 0 ? 'quem' : 'dia');
                   }}
                 >
                   <span className="servico-nome">
-                    {servicoId === s.id && (
+                    {servicoIds.includes(s.id) && (
                       <span className="servico-ok" aria-hidden="true">
                         ✓{' '}
                       </span>
@@ -263,10 +297,25 @@ export default function Agendar() {
                   </span>{' '}
                   <span className="servico-duracao">
                     {s.horarios.length === 0 ? 'sem horário' : `${s.duracao_min} min`}
+                    {s.preco_centavos != null && <strong className="servico-preco"> · {formatarPreco(s.preco_centavos)}</strong>}
                   </span>
                 </button>
               ))}
             </div>
+            {varios && (
+              <p className="total-servicos" role="status">
+                {calculando
+                  ? 'Calculando horários…'
+                  : combinada?.ok
+                    ? `${textoTotal ?? nomeEscolha} · ${duracaoEscolha} min`
+                    : 'Nenhum horário cabe nessa combinação. Tire um serviço.'}
+              </p>
+            )}
+            {servico && (
+              <button type="button" className="contorno continuar" onClick={() => irPara(comEscolha ? 'quem' : 'dia')}>
+                Continuar
+              </button>
+            )}
           </>
         )}
 
@@ -378,9 +427,30 @@ export default function Agendar() {
           <form onSubmit={confirmar} className="formulario" ref={(el) => void (passos.current.dados = el)}>
             <p className="capitulo">{passoDia + 2} · seus dados</p>
             <p className="resumo-escolha">
-              {servico ? `${servico.nome} · ${servico.duracao_min} min${nomePessoa ? ` · com ${nomePessoa}` : ''}` : null}
-              {servico ? <br /> : null}
+              {varios &&
+                selecionados.map((s) => (
+                  <span key={s.id}>
+                    {s.nome}
+                    {s.preco_centavos != null && ` · ${formatarPreco(s.preco_centavos)}`}
+                    <br />
+                  </span>
+                ))}
+              {varios ? (
+                <strong>
+                  {textoTotal ? `${textoTotal} · ` : ''}
+                  {duracaoEscolha} min{nomePessoa ? ` · com ${nomePessoa}` : ''}
+                </strong>
+              ) : selecionados.length ? (
+                `${nomeEscolha} · ${duracaoEscolha} min${nomePessoa ? ` · com ${nomePessoa}` : ''}`
+              ) : null}
+              {selecionados.length ? <br /> : null}
               {resumo(horario)}
+              {!varios && textoTotal && (
+                <>
+                  <br />
+                  <strong>{textoTotal}</strong>
+                </>
+              )}
             </p>
             <label>
               Nome

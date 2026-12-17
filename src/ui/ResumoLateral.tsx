@@ -7,6 +7,7 @@ import { waLink } from '../lib/whatsapp';
 import type { AgendamentoCompleto } from '../types';
 import CartaoAmanha from './CartaoAmanha';
 import { useConfig } from './contexto';
+import { nomesServicos } from '../lib/servicosDoAgendamento';
 import { IconeWhatsApp } from './icones';
 import { agendamentosGuardadosDoDia } from './useAgendaSemana';
 import { useAoVoltar } from './useAoVoltar';
@@ -57,7 +58,7 @@ export default function ResumoLateral({ novos, onEntendi, versao, pessoa = null 
             <div className="proximo-quem">
               <strong>{proximo.cliente.nome}</strong>
               <span className="sutil">
-                {proximo.servico?.nome ?? 'sem serviço'} · {faltaPara(proximo.inicio, agora)}
+                {nomesServicos(proximo) ?? 'sem serviço'} · {faltaPara(proximo.inicio, agora)}
               </span>
             </div>
             {proximo.cliente.telefone && (

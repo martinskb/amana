@@ -12,7 +12,7 @@ export class BancoNaoVazioError extends Error {
 
 // Colunas aceitas por tabela (o nome das colunas nunca vem do arquivo direto para o SQL).
 const COLUNAS = {
-  servicos: ['id', 'nome', 'duracao_min', 'ativo'],
+  servicos: ['id', 'nome', 'duracao_min', 'ativo', 'preco_centavos'],
   clientes: ['id', 'nome', 'telefone', 'criado_em'],
   agendamentos: ['id', 'cliente_id', 'servico_id', 'inicio', 'fim', 'status', 'observacao', 'origem', 'criado_em', 'nome_informado', 'pessoa_id', 'cliente_nome'],
   configuracoes: [
@@ -23,6 +23,7 @@ const COLUNAS = {
   horarios_ajuste: ['id', 'inicio', 'tipo', 'criado_em', 'pessoa_id'],
   pessoas: ['id', 'nome', 'ativo', 'ordem', 'folgas', 'criado_em', 'link_whatsapp'],
   pessoa_servicos: ['pessoa_id', 'servico_id'],
+  agendamento_servicos: ['agendamento_id', 'servico_id', 'ordem', 'preco_centavos'],
 } as const;
 const JSON_COLS = new Set(['expediente', 'folgas']);
 type Tabela = keyof typeof COLUNAS;
@@ -75,6 +76,7 @@ export async function restaurar(q: Consulta, arquivo: BackupFile, opcoes: { conf
     }
     await inserir(q, 'clientes', arquivo.clientes);
     await inserir(q, 'agendamentos', arquivo.agendamentos);
+    await inserir(q, 'agendamento_servicos', arquivo.agendamento_servicos ?? []);
     await inserir(q, 'configuracoes', arquivo.configuracoes);
     await inserir(q, 'horarios_ajuste', arquivo.horarios_ajuste ?? []);
     await q('commit');

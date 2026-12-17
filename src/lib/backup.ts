@@ -26,6 +26,8 @@ export interface BackupFile {
   pessoas?: LinhaPessoa[];
   /** v2: quem faz cada serviço. */
   pessoa_servicos?: { pessoa_id: string; servico_id: string }[];
+  /** Os serviços de cada agendamento marcado com vários (a partir da 0011). Ausente nos backups antigos. */
+  agendamento_servicos?: { agendamento_id: string; servico_id: string; ordem: number; preco_centavos: number | null }[];
 }
 
 const SETE_DIAS = 7 * 24 * 60 * 60 * 1000;
@@ -49,7 +51,7 @@ export async function exportBackup(db: SupabaseClient): Promise<BackupFile> {
       if (pagina.length < PAGINA) return linhas;
     }
   }
-  const [clientes, servicos, agendamentos, configuracoes, horarios_ajuste, pessoas, pessoa_servicos] = await Promise.all([
+  const [clientes, servicos, agendamentos, configuracoes, horarios_ajuste, pessoas, pessoa_servicos, agendamento_servicos] = await Promise.all([
     tudo<Cliente>('clientes'),
     tudo<Servico>('servicos'),
     tudo<Agendamento>('agendamentos'),
@@ -58,6 +60,7 @@ export async function exportBackup(db: SupabaseClient): Promise<BackupFile> {
     // sem link_codigo: quem pegar o arquivo não abre a agenda das pessoas
     tudo<LinhaPessoa>('pessoas', 'id, nome, ativo, ordem, folgas, link_whatsapp, criado_em'),
     tudo<{ pessoa_id: string; servico_id: string }>('pessoa_servicos', '*', ['pessoa_id', 'servico_id']),
+    tudo<NonNullable<BackupFile['agendamento_servicos']>[number]>('agendamento_servicos', '*', ['agendamento_id', 'servico_id']),
   ]);
   return {
     versao: 2,
@@ -69,6 +72,7 @@ export async function exportBackup(db: SupabaseClient): Promise<BackupFile> {
     horarios_ajuste,
     pessoas,
     pessoa_servicos,
+    agendamento_servicos,
   };
 }
 

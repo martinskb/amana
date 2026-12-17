@@ -413,6 +413,31 @@ describe('Agenda', () => {
     });
   });
 
+  it('agendamento com vários serviços: mostra os nomes e o total, e editar a hora mantém serviços e duração', async () => {
+    const combo = {
+      ...ag('a1', '2026-11-17T13:00:00+00:00', '2026-11-17T14:00:00+00:00', 'João'),
+      servico: { nome: 'Cabelo' },
+      itens: [
+        { ordem: 1, preco_centavos: 2000, servico: { nome: 'Cabelo' } },
+        { ordem: 2, preco_centavos: 2000, servico: { nome: 'Barba' } },
+      ],
+    };
+    m.listAgendamentos.mockImplementation(async (_db, de: string) => (de <= '2026-11-17' ? [combo] : []));
+    renderComConfig(<Agenda />);
+    await userEvent.click(await screen.findByRole('button', { name: /10:00 João/ }));
+    expect(screen.getAllByText(/Cabelo \+ Barba/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/R\$ 40,00/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Editar' }));
+    fireEvent.change(screen.getByLabelText('Hora'), { target: { value: '11:00' } });
+    await salvar();
+    // sem servico_id (a lista de serviços não muda) e com a duração de 60 minutos
+    expect(m.editarAgendamento).toHaveBeenCalledWith({}, 'a1', {
+      inicio: '2026-11-17T14:00:00.000Z',
+      fim: '2026-11-17T15:00:00.000Z',
+      observacao: null,
+    });
+  });
+
   it('conflito na edição mostra a mesma mensagem', async () => {
     m.editarAgendamento.mockRejectedValue(new ConflitoDeHorarioError());
     renderComConfig(<Agenda />);

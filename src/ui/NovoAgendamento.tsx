@@ -5,6 +5,7 @@ import { ConflitoDeHorarioError } from '../data/erros';
 import { supabase } from '../data/supabase';
 import { dataLocal, horaLocal, instanteLocal } from '../lib/slots';
 import { mensagemConfirmar } from '../lib/mensagens';
+import { nomesServicos } from '../lib/servicosDoAgendamento';
 import { ativas, fazServico, livresPara, nomeDaPessoa, nomeNaMensagem, variasPessoas } from '../lib/pessoas';
 import { MSG_WHATSAPP_INVALIDO, normalizePhone, waLink } from '../lib/whatsapp';
 import type { Agendamento, AgendamentoCompleto, Cliente, Pessoa, Servico } from '../types';
@@ -27,6 +28,9 @@ export default function NovoAgendamento({ inicial, agendamento, servicos, agenda
   const { config, pessoas } = useConfig();
   const varias = variasPessoas(pessoas);
   const editando = Boolean(agendamento);
+  // marcado pelo link com vários serviços: aqui só muda dia, hora, pessoa e observação; serviços e duração ficam
+  const variosServicos = (agendamento?.itens?.length ?? 0) > 1;
+  const minutosOriginais = agendamento ? Math.round((new Date(agendamento.fim).getTime() - new Date(agendamento.inicio).getTime()) / 60_000) : 0;
   const [data, setData] = useState(agendamento ? dataLocal(new Date(agendamento.inicio), config.fuso) : inicial?.data ?? '');
   const [hora, setHora] = useState(agendamento ? horaLocal(new Date(agendamento.inicio), config.fuso) : inicial?.hora ?? '');
   const opcoes = servicos.filter((s) => s.ativo || s.id === agendamento?.servico_id);
@@ -48,7 +52,7 @@ export default function NovoAgendamento({ inicial, agendamento, servicos, agenda
         servicoId: servicoId || null,
         servicosAtivos,
         inicio: ini,
-        fim: new Date(ini.getTime() + (servicoEscolhido?.duracao_min ?? config.passo_min) * 60_000),
+        fim: new Date(ini.getTime() + (variosServicos ? minutosOriginais : (servicoEscolhido?.duracao_min ?? config.passo_min)) * 60_000),
         agendamentos,
         ignorar: agendamento?.id,
       });
@@ -86,7 +90,7 @@ export default function NovoAgendamento({ inicial, agendamento, servicos, agenda
     const servico = servicos.find((s) => s.id === servicoId) ?? null;
     if (!data || !hora) return setErro('Escolha a data e a hora.');
     const inicio = instanteLocal(data, hora, config.fuso);
-    const fim = new Date(inicio.getTime() + (servico?.duracao_min ?? config.passo_min) * 60_000);
+    const fim = new Date(inicio.getTime() + (variosServicos ? minutosOriginais : (servico?.duracao_min ?? config.passo_min)) * 60_000);
     const obs = observacao.trim() || null;
     if (varias && !escolhida) return setErro('Ninguém livre que faça esse serviço nesse horário.');
     const comPessoa = varias && escolhida ? { pessoa_id: escolhida.id } : {};
@@ -95,7 +99,7 @@ export default function NovoAgendamento({ inicial, agendamento, servicos, agenda
     try {
       if (agendamento) {
         await editarAgendamento(supabase, agendamento.id, {
-          servico_id: servico?.id ?? null,
+          ...(variosServicos ? {} : { servico_id: servico?.id ?? null }),
           inicio: inicio.toISOString(),
           fim: fim.toISOString(),
           observacao: obs,
@@ -187,17 +191,23 @@ export default function NovoAgendamento({ inicial, agendamento, servicos, agenda
           </>
         )}
 
-        <label>
-          Serviço
-          <select value={servicoId} onChange={(e) => setServicoId(e.target.value)}>
-            <option value="">Sem serviço</option>
-            {opcoes.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.nome} ({s.duracao_min} min)
-              </option>
-            ))}
-          </select>
-        </label>
+        {variosServicos ? (
+          <p className="sutil">
+            Serviços: {nomesServicos(agendamento!)} ({minutosOriginais} min)
+          </p>
+        ) : (
+          <label>
+            Serviço
+            <select value={servicoId} onChange={(e) => setServicoId(e.target.value)}>
+              <option value="">Sem serviço</option>
+              {opcoes.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.nome} ({s.duracao_min} min)
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {varias &&
           (escolhida ? (
             <>

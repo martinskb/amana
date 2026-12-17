@@ -14,7 +14,7 @@ Para entrar, digite o **usuário** e a **senha** que você recebeu e toque em **
 
 No topo da **Agenda**, toque em **Copiar link** e cole onde quiser: no status do WhatsApp, numa conversa ou na bio do Instagram.
 
-O cliente abre o link, escolhe o **serviço**, o dia e o horário e informa nome e WhatsApp. Ele só vê os horários em que o serviço cabe inteiro: um "Corte + barba" de 60 minutos não aparece às 11h30 se o almoço começa ao meio-dia. O horário já fica marcado na sua agenda, com o serviço e a duração certa, e com a etiqueta **pelo link**. Ao abrir a Agenda, um aviso mostra quem marcou pelo link desde a última vez; toque em **Entendi** para guardar.
+O cliente abre o link, escolhe o **serviço** (pode marcar mais de um, por exemplo Cabelo e Barba: o tempo é a soma e o link mostra cada preço e o total), o dia e o horário e informa nome e WhatsApp. Ele só vê os horários em que tudo o que escolheu cabe inteiro, com uma pessoa que faça todos os serviços: um "Corte + barba" de 60 minutos não aparece às 11h30 se o almoço começa ao meio-dia. O horário já fica marcado na sua agenda, com o serviço e a duração certa, e com a etiqueta **pelo link**. Ao abrir a Agenda, um aviso mostra quem marcou pelo link desde a última vez; toque em **Entendi** para guardar.
 
 Se você não tiver nenhum serviço ativo, o link não pede serviço e cada agendamento ocupa um horário.
 
@@ -82,4 +82,4 @@ No painel de uma pessoa (Ajustes → Pessoas → toque nela), toque em **Criar l
 
 ## Ajustes
 
-Em **Ajustes** você muda o nome e o WhatsApp do negócio, a duração de cada horário, quantos dias o link mostra, o expediente de cada dia (pode ter mais de um intervalo, por exemplo manhã e tarde), as folgas, os serviços (nome e duração; desligar um serviço tira ele do link) e as pessoas. A lista de **Clientes** (busca e histórico) e o **Backup** também ficam em Ajustes. O cliente some da lista uma semana depois do último atendimento, e o histórico de cada horário fica 3 meses.
+Em **Ajustes** você muda o nome e o WhatsApp do negócio, a duração de cada horário, quantos dias o link mostra, o expediente de cada dia (pode ter mais de um intervalo, por exemplo manhã e tarde), as folgas, os serviços (nome, duração e **preço**; serviço sem preço aparece com "falta o preço", e o link só mostra valor nos que têm; desligar um serviço tira ele do link) e as pessoas. A lista de **Clientes** (busca e histórico) e o **Backup** também ficam em Ajustes. O cliente some da lista uma semana depois do último atendimento, e o histórico de cada horário fica 3 meses.

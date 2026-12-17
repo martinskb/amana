@@ -6,13 +6,17 @@ import { waLink } from '../../src/lib/whatsapp';
 import type { HorariosPublicos } from '../../src/types';
 import type { AuthFalso } from '../helpers/auth';
 
-const m = vi.hoisted(() => ({ auth: {} as AuthFalso, getHorariosPublicos: vi.fn(), agendarPublico: vi.fn() }));
+const m = vi.hoisted(() => ({ auth: {} as AuthFalso, getHorariosPublicos: vi.fn(), getHorariosServicos: vi.fn(), agendarPublico: vi.fn() }));
 vi.mock('../../src/data/supabase', async () => {
   const { criarAuthFalso } = await import('../helpers/auth');
   criarAuthFalso(m.auth);
   return { supabase: { auth: m.auth }, configurado: true };
 });
-vi.mock('../../src/data/publico', () => ({ getHorariosPublicos: m.getHorariosPublicos, agendarPublico: m.agendarPublico }));
+vi.mock('../../src/data/publico', () => ({
+  getHorariosPublicos: m.getHorariosPublicos,
+  getHorariosServicos: m.getHorariosServicos,
+  agendarPublico: m.agendarPublico,
+}));
 
 import App from '../../src/ui/App';
 import Agendar from '../../src/ui/publico/Agendar';
@@ -29,6 +33,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-11-17T11:00:00Z'));
   m.getHorariosPublicos.mockReset().mockResolvedValue(DADOS);
+  m.getHorariosServicos.mockReset().mockResolvedValue({ ok: false });
   m.agendarPublico.mockReset().mockResolvedValue({ ok: true, inicio: '2026-11-18T12:00:00Z' });
   window.location.hash = '';
 });
@@ -286,6 +291,21 @@ describe('página pública com serviços', () => {
     expect(screen.getByText('4 · seus dados')).toBeInTheDocument();
   });
 
+  it('serviço com preço mostra o valor na lista e o total no resumo; sem preço não mostra valor', async () => {
+    m.getHorariosPublicos.mockResolvedValue({
+      ...COM_SERVICOS,
+      servicos: COM_SERVICOS.servicos!.map((s) => (s.id === 's2' ? { ...s, preco_centavos: 6000 } : s)),
+    });
+    render(<Agendar />);
+    const grupo = await screen.findByRole('group', { name: 'Serviços' });
+    expect(within(grupo).getByRole('button', { name: /Corte \+ barba.*R\$ 60,00/ })).toBeInTheDocument();
+    expect(within(grupo).getByRole('button', { name: 'Corte 30 min' })).not.toHaveTextContent('R$');
+    await userEvent.click(within(grupo).getByRole('button', { name: /Corte \+ barba/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'qua 18' }));
+    await userEvent.click(screen.getByRole('button', { name: '9h' }));
+    expect(screen.getByText('Total: R$ 60,00')).toBeInTheDocument();
+  });
+
   it('o serviço escolhido ganha ✓ sem mudar o nome acessível', async () => {
     render(<Agendar />);
     const b = await screen.findByRole('button', { name: 'Corte 30 min' });
@@ -308,6 +328,7 @@ describe('página pública com serviços', () => {
     expect(screen.getByRole('button', { name: '9h' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '9h30' })).not.toBeInTheDocument();
 
+    await userEvent.click(screen.getByRole('button', { name: 'Corte + barba 60 min' })); // desmarca
     await userEvent.click(screen.getByRole('button', { name: 'Corte 30 min' }));
     expect(screen.getByRole('button', { name: 'qui 19' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '9h30' })).toBeInTheDocument();
@@ -333,6 +354,64 @@ describe('página pública com serviços', () => {
     const status = await screen.findByRole('status');
     expect(within(status).getByText('Corte + barba: qua 18/11 às 9h.')).toBeInTheDocument();
     expect(falar()).toHaveAttribute('href', waLink('5511900001111', 'Oi! Marquei Corte + barba qua 18/11 às 9h pelo link.'));
+  });
+
+  describe('vários serviços no mesmo agendamento', () => {
+    const DOIS: HorariosPublicos = {
+      ...COM_SERVICOS,
+      servicos: [
+        { id: 'sa', nome: 'Cabelo', duracao_min: 30, preco_centavos: 2000, horarios: ['2026-11-18T12:00:00Z'] },
+        { id: 'sb', nome: 'Barba', duracao_min: 30, preco_centavos: 2000, horarios: ['2026-11-18T12:00:00Z'] },
+        { id: 'sc', nome: 'Sobrancelha', duracao_min: 15, horarios: ['2026-11-18T12:00:00Z'] },
+      ],
+    };
+    const COMBO = { ok: true, duracao_min: 60, horarios: ['2026-11-18T12:00:00Z'], pessoas: [], com_escolha: false };
+
+    it('soma o preço e a duração, pede os horários da combinação e manda os dois serviços', async () => {
+      m.getHorariosPublicos.mockResolvedValue(DOIS);
+      m.getHorariosServicos.mockResolvedValue(COMBO);
+      render(<Agendar />);
+      await userEvent.click(await screen.findByRole('button', { name: /^Cabelo/ }));
+      expect(screen.queryByText(/Calculando/)).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: /^Barba/ }));
+      expect(await screen.findByText('Total: R$ 40,00 · 60 min')).toBeInTheDocument();
+      expect(m.getHorariosServicos).toHaveBeenCalledWith(expect.anything(), ['sa', 'sb']);
+
+      await userEvent.click(screen.getByRole('button', { name: 'qua 18' }));
+      await userEvent.click(screen.getByRole('button', { name: '9h' }));
+      const resumo = document.querySelector('.resumo-escolha')!;
+      expect(resumo).toHaveTextContent('Cabelo · R$ 20,00');
+      expect(resumo).toHaveTextContent('Barba · R$ 20,00');
+      expect(resumo).toHaveTextContent('Total: R$ 40,00 · 60 min');
+
+      await preencher('Ana', '11987654321');
+      await confirmar();
+      expect(m.agendarPublico).toHaveBeenCalledWith(expect.anything(), 'Ana', '+5511987654321', '2026-11-18T12:00:00Z', ['sa', 'sb']);
+      const status = await screen.findByRole('status');
+      expect(within(status).getByText('Cabelo + Barba: qua 18/11 às 9h.')).toBeInTheDocument();
+      expect(falar()).toHaveAttribute('href', waLink('5511900001111', 'Oi! Marquei Cabelo + Barba qua 18/11 às 9h pelo link.'));
+    });
+
+    it('serviço sem preço entra na soma sem valor e avisa no total', async () => {
+      m.getHorariosPublicos.mockResolvedValue(DOIS);
+      m.getHorariosServicos.mockResolvedValue({ ...COMBO, duracao_min: 45 });
+      render(<Agendar />);
+      await userEvent.click(await screen.findByRole('button', { name: /^Cabelo/ }));
+      await userEvent.click(screen.getByRole('button', { name: /^Sobrancelha/ }));
+      expect(await screen.findByText('Total: R$ 20,00 (Sobrancelha sem preço) · 45 min')).toBeInTheDocument();
+    });
+
+    it('combinação sem horário: avisa e não mostra os dias; desmarcar um serviço volta ao normal', async () => {
+      m.getHorariosPublicos.mockResolvedValue(DOIS);
+      m.getHorariosServicos.mockResolvedValue({ ok: false });
+      render(<Agendar />);
+      await userEvent.click(await screen.findByRole('button', { name: /^Cabelo/ }));
+      await userEvent.click(screen.getByRole('button', { name: /^Barba/ }));
+      expect(await screen.findByText('Nenhum horário cabe nessa combinação. Tire um serviço.')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'qua 18' })).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: /^Barba/ }));
+      expect(screen.getByRole('button', { name: 'qua 18' })).toBeInTheDocument();
+    });
   });
 
   it('serviço desativado no meio do caminho: avisa, volta à escolha do serviço e recarrega', async () => {
@@ -430,6 +509,7 @@ describe('página pública com pessoas', () => {
     await userEvent.click(screen.getByRole('button', { name: '9h' }));
     expect(screen.getByText('5 · seus dados')).toBeInTheDocument();
 
+    await userEvent.click(screen.getByRole('button', { name: 'Corte 30 min' })); // desmarca
     await userEvent.click(screen.getByRole('button', { name: 'Escova 30 min' }));
     expect(comQuem()).toBeNull();
     expect(screen.getByText('2 · dia')).toBeInTheDocument();
@@ -457,12 +537,12 @@ describe('página pública com pessoas', () => {
     expect(within(comQuem()!).getByRole('button', { name: 'Sem preferência' })).not.toHaveTextContent('✓');
   });
 
-  it('trocar para um serviço que a pessoa não faz volta para Sem preferência', async () => {
+  it('mudar os serviços escolhidos volta para Sem preferência', async () => {
     render(<Agendar />);
     await userEvent.click(await screen.findByRole('button', { name: 'Corte 30 min' }));
     await userEvent.click(within(comQuem()!).getByRole('button', { name: 'Ana' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Escova 30 min' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Corte 30 min' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Corte 30 min' })); // desmarca
+    await userEvent.click(screen.getByRole('button', { name: 'Corte 30 min' })); // marca de novo
     expect(within(comQuem()!).getByRole('button', { name: 'Sem preferência' })).toHaveAttribute('aria-pressed', 'true');
   });
 

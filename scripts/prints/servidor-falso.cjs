@@ -50,8 +50,8 @@ const config = {
   modelo_cancelamento: 'Oi {nome}, não vou conseguir {dia} às {hora}. {link}', backup_ativo: true,
 };
 const todosServicos = [
-  { id: 's1', nome: 'Corte', duracao_min: 30, ativo: true },
-  { id: 's2', nome: 'Corte + barba', duracao_min: 60, ativo: true },
+  { id: 's1', nome: 'Corte', duracao_min: 30, ativo: true, preco_centavos: 3500 },
+  { id: 's2', nome: 'Corte + barba', duracao_min: 60, ativo: true, preco_centavos: 6000 },
   { id: 's3', nome: 'Barba', duracao_min: 30, ativo: true },
 ];
 let servicos = todosServicos;
@@ -177,6 +177,14 @@ http.createServer((q, r) => {
       body = { servicos: servicos.length, pessoas: pessoas.length };
     } else if (p.startsWith('/auth/v1/user')) body = user;
     else if (p.endsWith('/rpc/horarios_publicos')) body = publico();
+    else if (p.endsWith('/rpc/horarios_servicos')) {
+      // soma das durações; horários = os do primeiro serviço (a mesma agenda livre)
+      const ids = JSON.parse(corpo || '{}').servicos ?? [];
+      const sel = servicos.filter((x) => ids.includes(x.id));
+      body = sel.length === ids.length && sel.length > 0
+        ? { ok: true, duracao_min: sel.reduce((t, x) => t + x.duracao_min, 0), horarios: livres, pessoas: [], com_escolha: false }
+        : { ok: false };
+    }
     else if (p.endsWith('/rpc/agenda_da_equipe')) body = agendaEquipe(JSON.parse(corpo || '{}').codigo);
     else if (p.endsWith('/configuracoes')) {
       if (q.method === 'PATCH' && corpo) Object.assign(config, JSON.parse(corpo));
