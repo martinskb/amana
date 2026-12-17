@@ -3,7 +3,7 @@ import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { criarExtra, fecharHorario, listAjustes, removerAjuste } from '../../src/data/ajustes';
 import { SemConexaoError } from '../../src/data/erros';
-import { agendarPublico, getHorariosPublicos } from '../../src/data/publico';
+import { agendarPublico, getHorariosPublicos, getHorariosServicos } from '../../src/data/publico';
 import { dbTeste as db, REST, servidor, usarServidor } from '../helpers/msw';
 
 usarServidor();
@@ -34,6 +34,34 @@ describe('dados do link público', () => {
     );
     await agendarPublico(db, 'Ana', '5511987654321', '2026-11-18T12:00:00Z', 's2');
     expect(corpo).toEqual({ nome: 'Ana', telefone: '5511987654321', inicio: '2026-11-18T12:00:00Z', servico: 's2' });
+  });
+
+  it('agendarPublico com vários serviços envia { servicos }; com um só, { servico }', async () => {
+    const corpos: unknown[] = [];
+    servidor.use(
+      http.post(`${REST}/rpc/agendar_publico`, async ({ request }) => {
+        corpos.push(await request.json());
+        return HttpResponse.json({ ok: true, inicio: '2026-11-18T12:00:00Z' });
+      }),
+    );
+    await agendarPublico(db, 'Ana', '5511987654321', '2026-11-18T12:00:00Z', ['s1', 's2']);
+    await agendarPublico(db, 'Ana', '5511987654321', '2026-11-18T12:00:00Z', ['s1']);
+    expect(corpos).toEqual([
+      { nome: 'Ana', telefone: '5511987654321', inicio: '2026-11-18T12:00:00Z', servicos: ['s1', 's2'] },
+      { nome: 'Ana', telefone: '5511987654321', inicio: '2026-11-18T12:00:00Z', servico: 's1' },
+    ]);
+  });
+
+  it('getHorariosServicos chama horarios_servicos com a lista e devolve o JSON', async () => {
+    let corpo: unknown;
+    servidor.use(
+      http.post(`${REST}/rpc/horarios_servicos`, async ({ request }) => {
+        corpo = await request.json();
+        return HttpResponse.json({ ok: true, duracao_min: 60, horarios: [] });
+      }),
+    );
+    await expect(getHorariosServicos(db, ['s1', 's2'])).resolves.toEqual({ ok: true, duracao_min: 60, horarios: [] });
+    expect(corpo).toEqual({ servicos: ['s1', 's2'] });
   });
 
   it('getHorariosPublicos devolve o JSON da função', async () => {

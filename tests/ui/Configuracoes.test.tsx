@@ -263,7 +263,7 @@ describe('Ajustes: serviços', () => {
     await userEvent.type(within(dialogo()).getByLabelText('Nome do serviço'), 'Barba');
     campo('Duração (min)', '30');
     await salvar();
-    expect(saveServico).toHaveBeenCalledWith(supabase, { nome: 'Barba', duracao_min: 30, ativo: true });
+    expect(saveServico).toHaveBeenCalledWith(supabase, { nome: 'Barba', duracao_min: 30, ativo: true, preco_centavos: null });
     expect(await screen.findByRole('button', { name: 'Barba, 30 min' })).toBeInTheDocument();
     expect(await screen.findByText('salvo! ✓')).toBeInTheDocument();
   });
@@ -274,7 +274,7 @@ describe('Ajustes: serviços', () => {
     campo('Nome do serviço', 'Corte social');
     campo('Duração (min)', '45');
     await salvar();
-    expect(saveServico).toHaveBeenCalledWith(supabase, { ...CORTE, nome: 'Corte social', duracao_min: 45 });
+    expect(saveServico).toHaveBeenCalledWith(supabase, { ...CORTE, nome: 'Corte social', duracao_min: 45, preco_centavos: null });
     expect(await screen.findByRole('button', { name: 'Corte social, 45 min' })).toBeInTheDocument();
   });
 
@@ -383,8 +383,33 @@ describe('Ajustes: pessoas', () => {
     listServicos.mockResolvedValue([CORTE, ESCOVA]);
     renderComConfig(<Configuracoes />, CONFIG_TESTE, [ana, { ...semNome, ativo: false }]);
     await screen.findByRole('button', { name: 'Escova, 60 min' });
-    expect(screen.getAllByText('ninguém faz')).toHaveLength(1);
-    expect(screen.getByText('ninguém faz').closest('li')).toHaveTextContent('Escova');
+    expect(screen.getAllByText(/ninguém faz/)).toHaveLength(1);
+    expect(screen.getByText(/ninguém faz/).closest('li')).toHaveTextContent('Escova');
+  });
+
+  it('serviço ativo sem preço mostra "falta o preço"; com preço mostra o valor e não cobra', async () => {
+    listServicos.mockResolvedValue([{ ...CORTE, preco_centavos: 3500 }, ESCOVA]);
+    renderComConfig(<Configuracoes />);
+    const corte = await screen.findByRole('button', { name: 'Corte, 30 min · R$ 35,00' });
+    expect(corte.closest('li')).not.toHaveTextContent('falta o preço');
+    expect(screen.getByRole('button', { name: 'Escova, 60 min' }).closest('li')).toHaveTextContent('falta o preço');
+  });
+
+  it('o preço digitado vai em centavos (vírgula ou ponto) e vazio vira sem preço', async () => {
+    renderComConfig(<Configuracoes />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Corte, 30 min' }));
+    campo('Preço (R$)', '35,5');
+    await salvar();
+    expect(saveServico).toHaveBeenCalledWith(supabase, { ...CORTE, preco_centavos: 3550 });
+  });
+
+  it('preço que não é número não salva e avisa', async () => {
+    renderComConfig(<Configuracoes />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Corte, 30 min' }));
+    campo('Preço (R$)', 'trinta');
+    await salvar();
+    expect(saveServico).not.toHaveBeenCalled();
+    expect(within(dialogo()).getByRole('alert')).toHaveTextContent('Preço inválido');
   });
 
   it('serviço novo recarrega as pessoas (o banco liga a todas)', async () => {
@@ -425,5 +450,32 @@ describe('Ajustes: folgas por pessoa', () => {
   it('o resumo conta também as folgas das pessoas ativas', () => {
     renderComConfig(<Configuracoes />, { ...CONFIG_TESTE, folgas: ['2099-01-01'] }, [ana, bia]);
     expect(screen.getByRole('button', { name: 'Folgas, 2 folgas · próxima 01/01' })).toBeInTheDocument();
+  });
+});
+
+describe('Ajustes: dicas de primeiro uso', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('conta zerada mostra as dicas de WhatsApp, horário e primeiro serviço', async () => {
+    listServicos.mockResolvedValue([]);
+    renderComConfig(<Configuracoes />, {
+      ...CONFIG_TESTE,
+      telefone_negocio: null,
+      expediente: { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] },
+    });
+    expect(await screen.findByRole('button', { name: /Dica: cadastre seu primeiro serviço/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Dica: ponha o WhatsApp do negócio/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Dica: toque num dia e ponha o horário/ })).toBeInTheDocument();
+  });
+
+  it('com serviço sem preço, a dica do preço aparece; com tudo pronto, nenhuma dica', async () => {
+    listServicos.mockResolvedValue([CORTE]);
+    const { unmount } = renderComConfig(<Configuracoes />);
+    expect(await screen.findByRole('button', { name: /Dica: toque num serviço para pôr o preço/ })).toBeInTheDocument();
+    unmount();
+    listServicos.mockResolvedValue([{ ...CORTE, preco_centavos: 3500 }]);
+    renderComConfig(<Configuracoes />);
+    await screen.findByRole('button', { name: /Corte, 30 min/ });
+    expect(screen.queryByRole('button', { name: /Dica:/ })).toBeNull();
   });
 });

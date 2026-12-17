@@ -19,6 +19,8 @@ import PainelFolgas, { resumoFolgas } from './ajustes/PainelFolgas';
 import PainelNegocio from './ajustes/PainelNegocio';
 import PainelPessoa, { PainelDesativadas } from './ajustes/PainelPessoa';
 import PainelServico from './ajustes/PainelServico';
+import Dica from './Dica';
+import { formatarPreco } from '../lib/preco';
 import SecaoConta from './ajustes/SecaoConta';
 import { useConfig } from './contexto';
 
@@ -91,11 +93,12 @@ export default function Configuracoes() {
   const [salvo, setSalvo] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [servicos, setServicos] = useState<Servico[]>([]);
+  const [servicosCarregados, setServicosCarregados] = useState(false);
   const [erroServicos, setErroServicos] = useState<string | null>(null);
   const instalacao = useEstadoInstalacao();
 
   useEffect(() => {
-    listServicos(supabase).then(setServicos, () => setErroServicos('Não foi possível carregar os serviços.'));
+    listServicos(supabase).then((lista) => { setServicos(lista); setServicosCarregados(true); }, () => setErroServicos('Não foi possível carregar os serviços.'));
   }, []);
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -197,6 +200,9 @@ export default function Configuracoes() {
                   onAbrir={() => setAberto({ tipo: 'negocio', campo: 'whatsapp' })}
                 />
               </ul>
+              <Dica id="whatsapp-negocio" ativa={!config.telefone_negocio} rotulo="ponha o WhatsApp do negócio" className="direita">
+                ↑ ponha o seu WhatsApp
+              </Dica>
             </Capitulo>
 
             <Capitulo titulo="Agenda">
@@ -230,6 +236,9 @@ export default function Configuracoes() {
                   </button>
                 ))}
               </div>
+              <Dica id="expediente" ativa={Object.values(config.expediente).every((d) => d.length === 0)} rotulo="toque num dia e ponha o horário em que você atende" className="direita">
+                ↑ toque num dia e ponha o horário
+              </Dica>
               <ul className="linhas-ajuste">
                 {resumoExpediente(config.expediente).map((g) => (
                   <LinhaAjuste
@@ -255,10 +264,10 @@ export default function Configuracoes() {
                   <LinhaAjuste
                     key={s.id}
                     rotulo={s.nome}
-                    valor={`${s.duracao_min} min`}
+                    valor={s.preco_centavos == null ? `${s.duracao_min} min` : `${s.duracao_min} min · ${formatarPreco(s.preco_centavos)}`}
                     salvo={salvo === `servico:${s.id}`}
                     onAbrir={() => setAberto({ tipo: 'servico', servico: s })}
-                    nota={ninguemFaz(s) ? 'ninguém faz' : undefined}
+                    nota={[ninguemFaz(s) && 'ninguém faz', s.ativo && s.preco_centavos == null && 'falta o preço'].filter(Boolean).join(' · ') || undefined}
                     fim={
                       // o rótulo em volta dá 52 px de toque à chave, que desenhada tem 50×30
                       <label className="chave-toque">
@@ -274,6 +283,12 @@ export default function Configuracoes() {
                   />
                 ))}
               </ul>
+              <Dica id="servico" ativa={servicosCarregados && servicos.length === 0} rotulo="cadastre seu primeiro serviço">
+                ↓ cadastre seu primeiro serviço
+              </Dica>
+              <Dica id="preco" ativa={servicos.some((s) => s.ativo && s.preco_centavos == null)} rotulo="toque num serviço para pôr o preço" className="direita">
+                ↑ toque no serviço e ponha o preço
+              </Dica>
               <button type="button" className="texto" onClick={() => setAberto({ tipo: 'servico' })}>
                 + novo serviço
               </button>

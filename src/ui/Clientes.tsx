@@ -4,6 +4,7 @@ import { listClientes } from '../data/clientes';
 import { supabase } from '../data/supabase';
 import { dataLocal, horaLocal } from '../lib/slots';
 import { waLink } from '../lib/whatsapp';
+import { nomesServicos } from '../lib/servicosDoAgendamento';
 import type { AgendamentoCompleto, Cliente, Status } from '../types';
 import { useConfig } from './contexto';
 import { IconeWhatsApp } from './icones';
@@ -57,7 +58,7 @@ export default function Clientes() {
             const data = dataLocal(ini, config.fuso).split('-').reverse().join('/');
             return (
               <li key={a.id}>
-                {data} {horaLocal(ini, config.fuso)} · {a.servico?.nome ?? '—'} · {STATUS[a.status]}
+                {data} {horaLocal(ini, config.fuso)} · {nomesServicos(a) ?? '—'} · {STATUS[a.status]}
               </li>
             );
           })}

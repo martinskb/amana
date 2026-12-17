@@ -20,7 +20,8 @@ export interface Config {
   /** true quando há chave de backup automático (o app nunca vê o hash) */
   backup_ativo: boolean;
 }
-export interface Servico { id: string; nome: string; duracao_min: number; ativo: boolean }
+/** `preco_centavos`: null/ausente = o dono ainda não preencheu (ausente também no banco sem a 0010). */
+export interface Servico { id: string; nome: string; duracao_min: number; ativo: boolean; preco_centavos?: number | null }
 export interface Cliente { id: string; nome: string; telefone: string; criado_em: string }
 export interface Agendamento {
   id: string;
@@ -39,11 +40,23 @@ export interface Agendamento {
   /** Quem atende. */
   pessoa_id: string;
 }
+/** Um serviço de um agendamento marcado pelo link com vários serviços, com o preço da hora da marcação. */
+export interface ItemServico { ordem: number; preco_centavos: number | null; servico: Pick<Servico, 'nome'> | null }
+/** Resposta de `horarios_servicos`: os horários de uma combinação de serviços (duração somada, só quem faz todos). */
+export interface CombinacaoPublica {
+  ok: boolean;
+  duracao_min?: number;
+  horarios?: string[];
+  pessoas?: { id: string; horarios: string[] }[];
+  com_escolha?: boolean;
+}
 /** Agendamento com os dados de exibição do cliente e do serviço. */
 export interface AgendamentoCompleto extends Agendamento {
   /** Sempre presente; `telefone` null quando o cliente não tem mais cadastro. */
   cliente: { nome: string; telefone: string | null };
   servico: Pick<Servico, 'nome'> | null;
+  /** Só nos marcados pelo link; vazio/ausente = vale `servico`. */
+  itens?: ItemServico[];
   criado_em: string;
 }
 /** `pessoa_id` null: fechado do negócio todo. Extra sempre tem pessoa. */
@@ -84,6 +97,8 @@ export interface ServicoPublico {
   id: string;
   nome: string;
   duracao_min: number;
+  /** Preço em centavos; null/ausente = não preenchido (o link não mostra preço). */
+  preco_centavos?: number | null;
   horarios: string[];
   /** Pessoas com nome que fazem o serviço, cada uma com os horários dela (ausente sem a 0006). */
   pessoas?: { id: string; horarios: string[] }[];

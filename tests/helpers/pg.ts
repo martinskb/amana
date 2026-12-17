@@ -15,6 +15,8 @@ const MIGRACOES = [
   '0007_link_equipe.sql',
   '0008_backup_sem_link.sql',
   '0009_limpeza.sql',
+  '0010_preco.sql',
+  '0011_varios_servicos.sql',
 ];
 
 /** Aplica uma migração pelo número (1 = 0001). */

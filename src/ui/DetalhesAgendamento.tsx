@@ -7,6 +7,8 @@ import { mensagemCancelar, mensagemConfirmar } from '../lib/mensagens';
 import { livresPara, nomeDaPessoa, nomeNaMensagem, variasPessoas } from '../lib/pessoas';
 import { abreviaDia, dataLocal, horaLocal } from '../lib/slots';
 import { waLink } from '../lib/whatsapp';
+import { formatarPreco } from '../lib/preco';
+import { nomesServicos, totalServicos } from '../lib/servicosDoAgendamento';
 import type { Agendamento, AgendamentoCompleto, Pessoa, Status } from '../types';
 import { useConfig } from './contexto';
 import { IconeCheck, IconeDireita, IconeFaltou, IconeLapis, IconeWhatsApp, IconeX } from './icones';
@@ -133,8 +135,9 @@ export default function DetalhesAgendamento({ agendamento: a, agendamentos = [],
     <div className="painel-conteudo">
       <h3 className="painel-titulo">{a.cliente.nome}</h3>
       <p className="painel-resumo">
-        {quando} · {a.servico?.nome ?? 'sem serviço'}
+        {quando} · {nomesServicos(a) ?? 'sem serviço'}
         {minutos > 0 && ` · ${minutos} min`}
+        {totalServicos(a) !== null && ` · ${formatarPreco(totalServicos(a)!)}`}
       </p>
       <p className="sutil">Situação: {NOMES[a.status]}</p>
       {varias && (

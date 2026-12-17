@@ -11,7 +11,7 @@ describe('exportBackup', () => {
     servidor.use(http.get(`${REST}/:tabela`, () => HttpResponse.json([])));
     const b = await exportBackup(dbTeste);
     expect(b).toMatchObject({
-      versao: 2, clientes: [], servicos: [], agendamentos: [], configuracoes: [], horarios_ajuste: [], pessoas: [], pessoa_servicos: [],
+      versao: 2, clientes: [], servicos: [], agendamentos: [], configuracoes: [], horarios_ajuste: [], pessoas: [], pessoa_servicos: [], agendamento_servicos: [],
     });
     expect(Number.isNaN(Date.parse(b.gerado_em))).toBe(false);
   });

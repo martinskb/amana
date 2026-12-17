@@ -14,7 +14,7 @@ const C2 = 'bbbbbbbb-0000-0000-0000-000000000002';
 const ARQUIVO: BackupFile = {
   versao: 1,
   gerado_em: '2026-11-17T12:00:00.000Z',
-  servicos: [{ id: S1, nome: 'Corte', duracao_min: 30, ativo: true }],
+  servicos: [{ id: S1, nome: 'Corte', duracao_min: 30, ativo: true, preco_centavos: 3500 }],
   clientes: [
     { id: C1, nome: 'Ana', telefone: '5511900000001', criado_em: '2026-11-01T10:00:00.000Z' },
     { id: C2, nome: 'Bia', telefone: '5511900000002', criado_em: '2026-11-02T10:00:00.000Z' },
@@ -40,6 +40,18 @@ const iso = (v: unknown) => new Date(v as string).toISOString();
 
 // o PGlite demora alguns segundos para iniciar quando a suíte roda em paralelo
 describe('restaurar', { timeout: 30_000 }, () => {
+  it('restaura os serviços de um agendamento com vários (e backup antigo sem eles também)', async () => {
+    const db = await novoBanco();
+    const AG = 'cccccccc-0000-0000-0000-000000000001';
+    const comItens = { ...ARQUIVO, agendamento_servicos: [{ agendamento_id: AG, servico_id: S1, ordem: 1, preco_centavos: 2000 }] };
+    await restaurar(consulta(db), comItens, { confirmarSubstituir: false });
+    expect((await db.query('select agendamento_id, servico_id, ordem, preco_centavos from agendamento_servicos')).rows).toEqual(comItens.agendamento_servicos);
+
+    const db2 = await novoBanco();
+    await restaurar(consulta(db2), ARQUIVO, { confirmarSubstituir: false });
+    expect((await db2.query('select * from agendamento_servicos')).rows).toEqual([]);
+  });
+
   it('ida e volta: restaurar num banco limpo reproduz os mesmos dados', async () => {
     const db = await novoBanco();
     await restaurar(consulta(db), ARQUIVO, { confirmarSubstituir: false });

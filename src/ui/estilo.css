@@ -209,6 +209,8 @@ input[type='checkbox'].chave:disabled { opacity: 0.55; }
 .publico .servicos .servico-duracao { color: var(--sutil); font-size: 14px; font-variant-numeric: tabular-nums; }
 .publico .servicos button[aria-pressed='true'] { color: var(--marca); font-weight: 600; border-bottom-color: var(--marca); }
 .publico .servicos button[aria-pressed='true'] .servico-duracao { color: var(--marca); }
+.publico .servicos .servico-preco { color: var(--texto); font-weight: 600; }
+.publico .servicos button[aria-pressed='true'] .servico-preco { color: var(--marca); }
 .publico .horarios { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin: 0; }
 .publico .horarios button { font-variant-numeric: tabular-nums; animation: cascata 260ms var(--curva) both; }
 .publico .horarios button[aria-pressed='true'] { background: var(--marca); border-color: var(--marca); color: var(--marca-txt); font-weight: 600; }
@@ -362,7 +364,7 @@ button.texto:hover { color: var(--titulo); }
 .cab-aviso[role='alert'] { color: var(--perigo); }
 
 /* título: o nome do negócio pequeno e o dia por extenso grande; "dia | semana" discreto ao lado */
-.agenda-titulo { margin: 14px 0 0; }
+.agenda-titulo { margin: 8px 0 0; }
 .titulo-sup { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .negocio { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--sutil); font-size: 14px; }
 .titulo-dia { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
@@ -485,7 +487,7 @@ button.texto:hover { color: var(--titulo); }
 .linha-tempo > li.chegou { animation: chegou 300ms var(--curva) both; }
 @keyframes chegou { from { opacity: 0; transform: translateX(-16px); } }
 /* "N novos pelo link →" no topo do celular: leva ao primeiro deles */
-.nota-novos { display: flex; min-height: 44px; margin: 0 0 -10px auto; padding: 0 6px; border: 0; background: none; }
+.nota-novos { display: flex; min-height: 32px; margin: -4px 0 -8px auto; padding: 0 6px; border: 0; background: none; }
 .nota-novos .nota-mao { font-size: 22px; transform: rotate(-3deg); }
 .nota-novos .nota-mao.escrevendo { animation-name: escreve-novos; }
 @keyframes escreve-novos { from { opacity: 0; transform: rotate(-3deg) translateY(4px); } }
@@ -610,3 +612,12 @@ button.la-corpo:hover .la-valor, button.la-corpo:hover svg { color: var(--titulo
   .ajustes-colunas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 48px; align-items: start; }
 }
 .ajustes .campo-linha { color: var(--sutil); font-weight: 500; }
+.publico .total-servicos { margin: 10px 2px 0; color: var(--texto); font-weight: 600; font-variant-numeric: tabular-nums; }
+.publico .continuar { margin-top: 12px; }
+
+/* dica de primeiro uso: a mesma anotação à mão do "1 novo pelo link →", que some ao tocar */
+.dica { display: flex; min-height: 44px; align-items: center; padding: 0 6px; border: 0; background: none; }
+.dica .nota-mao { font-size: 22px; transform: rotate(-3deg); }
+.dica .nota-mao.escrevendo { animation-name: escreve-novos; }
+.dica.direita { margin-left: auto; }
+.cab > .dica { flex-basis: 100%; justify-content: flex-end; margin-top: -8px; }

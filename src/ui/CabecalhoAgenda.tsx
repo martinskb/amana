@@ -4,6 +4,7 @@ import { saveConfig } from '../data/configuracoes';
 import { supabase } from '../data/supabase';
 import { linkAgendamento } from '../lib/link';
 import { useConfig } from './contexto';
+import Dica from './Dica';
 import { IconeCopiar, IconeEngrenagem } from './icones';
 import MarcaAmana from './MarcaAmana';
 
@@ -13,6 +14,7 @@ const AVISO_MS = 4000;
 export default function CabecalhoAgenda() {
   const { config, recarregar } = useConfig();
   const link = linkAgendamento();
+  const semExpediente = Object.values(config.expediente).every((d) => d.length === 0);
   const [ligado, setLigado] = useState(config.link_ativo);
   const [salvando, setSalvando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -62,7 +64,7 @@ export default function CabecalhoAgenda() {
 
   return (
     <header className="cab">
-      <MarcaAmana tamanho={18} />
+      <MarcaAmana tamanho={28} />
       <div className="cab-icones">
         <button
           type="button"
@@ -83,6 +85,13 @@ export default function CabecalhoAgenda() {
           <IconeEngrenagem tamanho={18} />
         </Link>
       </div>
+      {/* conta zerada: primeiro Ajustes (horários e serviços); com o expediente pronto, copiar o link */}
+      <Dica id="comecar" ativa={semExpediente} rotulo="comece pelos Ajustes: cadastre seus horários e serviços">
+        comece pelos ajustes →
+      </Dica>
+      <Dica id="copiar-link" ativa={!semExpediente} rotulo="copie o link e mande para seus clientes">
+        copie o link e mande pros clientes →
+      </Dica>
       {aviso && (
         <p role="status" className="cab-aviso">
           {aviso}

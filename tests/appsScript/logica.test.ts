@@ -55,6 +55,22 @@ describe('logica.js do script de backup', () => {
     ]);
   });
 
+  it('agendamento com vários serviços mostra "Corte + Barba" na planilha', () => {
+    const dados = {
+      ...DADOS,
+      servicos: [...DADOS.servicos, { id: 's2', nome: 'Barba', duracao_min: 30, ativo: true }],
+      agendamentos: [
+        { id: 'a1', cliente_id: 'c1', servico_id: 's2', inicio: '2026-11-17T17:30:00Z', fim: '2026-11-17T18:30:00Z', status: 'marcado', origem: 'link', observacao: null },
+      ],
+      agendamento_servicos: [
+        { agendamento_id: 'a1', servico_id: 's2', ordem: 2, preco_centavos: 2000 },
+        { agendamento_id: 'a1', servico_id: 's1', ordem: 1, preco_centavos: 2000 },
+      ],
+    };
+    const linhas = deVm(L.linhasAgendamentos(dados, F)) as string[][];
+    expect(linhas[1][4]).toBe('Corte + Barba');
+  });
+
   it('linhasClientes', () => {
     expect(deVm(L.linhasClientes(DADOS, F))).toEqual([
       ['Nome', 'WhatsApp', 'Cliente desde'],
