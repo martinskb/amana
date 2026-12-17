@@ -283,15 +283,17 @@ export default function Configuracoes() {
                   />
                 ))}
               </ul>
-              <Dica id="servico" ativa={servicosCarregados && servicos.length === 0} rotulo="cadastre seu primeiro serviço">
-                ↓ cadastre seu primeiro serviço
-              </Dica>
               <Dica id="preco" ativa={servicos.some((s) => s.ativo && s.preco_centavos == null)} rotulo="toque num serviço para pôr o preço" className="direita">
                 ↑ toque no serviço e ponha o preço
               </Dica>
-              <button type="button" className="texto" onClick={() => setAberto({ tipo: 'servico' })}>
-                + novo serviço
-              </button>
+              <div className="linha-dica">
+                <button type="button" className="texto" onClick={() => setAberto({ tipo: 'servico' })}>
+                  + novo serviço
+                </button>
+                <Dica id="servico" ativa={servicosCarregados && servicos.length === 0} rotulo="cadastre seu primeiro serviço">
+                  ← cadastre o primeiro serviço
+                </Dica>
+              </div>
               {erroServicos && <p role="alert">{erroServicos}</p>}
             </Capitulo>
 
@@ -315,9 +317,14 @@ export default function Configuracoes() {
                   />
                 )}
               </ul>
-              <button type="button" className="texto" onClick={() => setAberto({ tipo: 'pessoa' })}>
-                + adicionar pessoa
-              </button>
+              <div className="linha-dica">
+                <button type="button" className="texto" onClick={() => setAberto({ tipo: 'pessoa' })}>
+                  + adicionar pessoa
+                </button>
+                <Dica id="pessoa" ativa={pessoasAtivas.length <= 1} rotulo="adicione quem atende com você">
+                  ← quem mais atende com você?
+                </Dica>
+              </div>
             </Capitulo>
           </div>
 

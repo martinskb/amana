@@ -621,3 +621,5 @@ button.la-corpo:hover .la-valor, button.la-corpo:hover svg { color: var(--titulo
 .dica .nota-mao.escrevendo { animation-name: escreve-novos; }
 .dica.direita { margin-left: auto; }
 .cab > .dica { flex-basis: 100%; justify-content: flex-end; margin-top: -8px; }
+.linha-dica { display: flex; flex-wrap: wrap; align-items: center; }
+.cab > .dica.sob-copiar { margin-right: 52px; }
