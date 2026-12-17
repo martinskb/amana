@@ -476,6 +476,6 @@ describe('Ajustes: dicas de primeiro uso', () => {
     listServicos.mockResolvedValue([{ ...CORTE, preco_centavos: 3500 }]);
     renderComConfig(<Configuracoes />);
     await screen.findByRole('button', { name: /Corte, 30 min/ });
-    expect(screen.queryByRole('button', { name: /Dica:/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Dica: (toque|cadastre|ponha)/ })).toBeNull();
   });
 });

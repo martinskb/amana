@@ -11,7 +11,7 @@ function comCliente(l: LinhaCompleta): AgendamentoCompleto {
   return { ...l, cliente: l.cliente ?? { nome: l.cliente_nome ?? 'Cliente', telefone: null } };
 }
 
-const COMPLETO = `${CAMPOS}, cliente_nome, nome_informado, criado_em, cliente:clientes(nome,telefone), servico:servicos(nome), itens:agendamento_servicos(ordem, preco_centavos, servico:servicos(nome))`;
+const COMPLETO = `${CAMPOS}, cliente_nome, nome_informado, criado_em, cliente:clientes(nome,telefone), servico:servicos!agendamentos_servico_id_fkey(nome), itens:agendamento_servicos(ordem, preco_centavos, servico:servicos(nome))`;
 
 /** Agendamentos com início entre 00:00 de `de` e 24:00 de `ate`, em hora local do negócio. */
 export async function listAgendamentos(db: SupabaseClient, de: string, ate: string): Promise<AgendamentoCompleto[]> {

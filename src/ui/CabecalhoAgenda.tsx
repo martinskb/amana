@@ -87,10 +87,10 @@ export default function CabecalhoAgenda() {
       </div>
       {/* conta zerada: primeiro Ajustes (horários e serviços); com o expediente pronto, copiar o link */}
       <Dica id="comecar" ativa={semExpediente} rotulo="comece pelos Ajustes: cadastre seus horários e serviços">
-        comece pelos ajustes →
+        ↑ comece pelos ajustes
       </Dica>
-      <Dica id="copiar-link" ativa={!semExpediente} rotulo="copie o link e mande para seus clientes">
-        copie o link e mande pros clientes →
+      <Dica id="copiar-link" ativa={!semExpediente} rotulo="copie o link e mande para seus clientes" className="sob-copiar">
+        ↑ copie o link e mande aos clientes
       </Dica>
       {aviso && (
         <p role="status" className="cab-aviso">
