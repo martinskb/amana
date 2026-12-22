@@ -36,6 +36,7 @@ beforeEach(() => {
   m.getHorariosServicos.mockReset().mockResolvedValue({ ok: false });
   m.agendarPublico.mockReset().mockResolvedValue({ ok: true, inicio: '2026-11-18T12:00:00Z' });
   window.location.hash = '';
+  localStorage.clear();
 });
 afterEach(() => vi.useRealTimers());
 
@@ -49,10 +50,38 @@ async function preencher(nome: string, whats: string) {
   await userEvent.type(screen.getByLabelText('WhatsApp com DDD'), whats);
 }
 
+/** O título do passo: número circulado e nome, em nós separados. */
+const passo = (texto: string) => (_: string, el: Element | null) => el?.tagName === 'P' && el.textContent?.trim() === texto;
 const confirmar = () => userEvent.click(screen.getByRole('button', { name: 'Confirmar horário' }));
-const falar = () => screen.queryByRole('link', { name: 'Falar com a barbearia' });
+const falar = () => screen.queryByRole('link', { name: 'Falar no WhatsApp' });
 
 describe('página pública de agendamento', () => {
+  it('depois de marcar, põe no calendário; na volta, "o de sempre" já vem marcado e "não sou eu" apaga', async () => {
+    const corte = { id: 's1', nome: 'Corte', duracao_min: 30, horarios: DADOS.horarios };
+    const barba = { id: 's2', nome: 'Barba', duracao_min: 30, horarios: [] };
+    m.getHorariosPublicos.mockResolvedValue({ ...DADOS, servicos: [corte, barba] });
+    const { unmount } = render(<Agendar />);
+    await userEvent.click(await screen.findByRole('button', { name: /Corte/ }));
+    await escolher9hDeQuarta();
+    await preencher('Ana Souza', '(11) 98765-4321');
+    await confirmar();
+    const ics = decodeURIComponent((await screen.findByRole('link', { name: 'Pôr no calendário' })).getAttribute('href')!);
+    expect(ics).toContain('SUMMARY:Corte · Barbearia do João');
+    expect(ics).toContain('DTEND:20261118T123000Z');
+    unmount();
+
+    render(<Agendar />);
+    expect(await screen.findByText(/Oi de novo, Ana!/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Corte/ })).toHaveAttribute('aria-pressed', 'true');
+    await escolher9hDeQuarta();
+    expect(screen.getByLabelText('Nome')).toHaveValue('Ana Souza');
+    expect(screen.getByLabelText('WhatsApp com DDD')).toHaveValue('(11) 98765-4321');
+    await userEvent.click(screen.getByRole('button', { name: 'não sou eu' }));
+    expect(screen.queryByText(/Oi de novo/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Corte/ })).toHaveAttribute('aria-pressed', 'false');
+    expect(localStorage.getItem('amana:cliente-link')).toBeNull();
+  });
+
   it('App com #/agendar e sem sessão mostra a página pública, não o login', async () => {
     window.location.hash = '#/agendar';
     render(<App />);
@@ -114,7 +143,7 @@ describe('página pública de agendamento', () => {
     expect(m.agendarPublico).toHaveBeenCalledWith(expect.anything(), 'Ana', '+5511987654321', '2026-11-18T12:00:00Z', null);
     const status = await screen.findByRole('status');
     expect(within(status).getByRole('heading', { name: 'Pronto, Ana!' })).toBeInTheDocument();
-    expect(within(status).getByText('Seu horário: qua 18/11 às 9h.')).toBeInTheDocument();
+    expect(within(status).getByText('qua 18/11 às 9h')).toBeInTheDocument();
     expect(falar()).toHaveAttribute('href', waLink('5511900001111', 'Oi! Marquei qua 18/11 às 9h pelo link.'));
   });
 
@@ -230,14 +259,14 @@ describe('página pública de agendamento', () => {
 
   it('sem serviço ativo: capítulos "1 · dia", "2 · horário", "3 · seus dados" e o fluxo completo', async () => {
     render(<Agendar />);
-    expect(await screen.findByText('1 · dia')).toBeInTheDocument();
-    expect(screen.queryByText('1 · serviço')).not.toBeInTheDocument();
+    expect(await screen.findByText(passo('1 dia'))).toBeInTheDocument();
+    expect(screen.queryByText(passo('1 serviço'))).not.toBeInTheDocument();
     expect(screen.getByText('Escolha e pronto: o horário é seu.')).toBeInTheDocument();
     expect(screen.queryByText('Escolha o dia e o horário do seu atendimento.')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'qua 18' }));
-    expect(screen.getByText('2 · horário')).toBeInTheDocument();
+    expect(screen.getByText(passo('2 horário'))).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: '9h' }));
-    expect(screen.getByText('3 · seus dados')).toBeInTheDocument();
+    expect(screen.getByText(passo('3 seus dados'))).toBeInTheDocument();
     await preencher('Rui', '11987654321');
     await confirmar();
     expect(m.agendarPublico).toHaveBeenCalledWith(expect.anything(), 'Rui', '+5511987654321', '2026-11-18T12:00:00Z', null);
@@ -246,7 +275,7 @@ describe('página pública de agendamento', () => {
 
   it('a chuva do topo é decoração escondida dos leitores de tela', async () => {
     const { container } = render(<Agendar />);
-    await screen.findByText('1 · dia');
+    await screen.findByText(passo('1 dia'));
     expect(container.querySelector('.chuva')).toHaveAttribute('aria-hidden', 'true');
   });
 
@@ -282,14 +311,14 @@ describe('página pública com serviços', () => {
 
   it('capítulos numerados com serviço: 1 · serviço, 2 · dia, 3 · horário, 4 · seus dados', async () => {
     render(<Agendar />);
-    expect(await screen.findByText('1 · serviço')).toBeInTheDocument();
+    expect(await screen.findByText(passo('1 serviço'))).toBeInTheDocument();
     expect(screen.getByText('Escolha e pronto: o horário é seu.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Corte 30 min' }));
-    expect(screen.getByText('2 · dia')).toBeInTheDocument();
+    expect(screen.getByText(passo('2 dia'))).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'qua 18' }));
-    expect(screen.getByText('3 · horário')).toBeInTheDocument();
+    expect(screen.getByText(passo('3 horário'))).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: '9h' }));
-    expect(screen.getByText('4 · seus dados')).toBeInTheDocument();
+    expect(screen.getByText(passo('4 seus dados'))).toBeInTheDocument();
   });
 
   it('serviço com preço mostra o valor na lista e o total no resumo; sem preço não mostra valor', async () => {
@@ -353,7 +382,8 @@ describe('página pública com serviços', () => {
     await confirmar();
     expect(m.agendarPublico).toHaveBeenCalledWith(expect.anything(), 'Ana', '+5511987654321', '2026-11-18T12:00:00Z', 's2');
     const status = await screen.findByRole('status');
-    expect(within(status).getByText('Corte + barba: qua 18/11 às 9h.')).toBeInTheDocument();
+    expect(within(status).getByText('qua 18/11 às 9h')).toBeInTheDocument();
+    expect(within(status).getByText('Corte + barba')).toBeInTheDocument();
     expect(falar()).toHaveAttribute('href', waLink('5511900001111', 'Oi! Marquei Corte + barba qua 18/11 às 9h pelo link.'));
   });
 
@@ -389,7 +419,8 @@ describe('página pública com serviços', () => {
       await confirmar();
       expect(m.agendarPublico).toHaveBeenCalledWith(expect.anything(), 'Ana', '+5511987654321', '2026-11-18T12:00:00Z', ['sa', 'sb']);
       const status = await screen.findByRole('status');
-      expect(within(status).getByText('Cabelo + Barba: qua 18/11 às 9h.')).toBeInTheDocument();
+      expect(within(status).getByText('qua 18/11 às 9h')).toBeInTheDocument();
+      expect(within(status).getByText('Cabelo + Barba')).toBeInTheDocument();
       expect(falar()).toHaveAttribute('href', waLink('5511900001111', 'Oi! Marquei Cabelo + Barba qua 18/11 às 9h pelo link.'));
     });
 
@@ -500,20 +531,20 @@ describe('página pública com pessoas', () => {
   it('o passo "2 · com quem" aparece só no serviço com escolha, com "Sem preferência" já escolhido', async () => {
     render(<Agendar />);
     await userEvent.click(await screen.findByRole('button', { name: 'Corte 30 min' }));
-    expect(screen.getByText('2 · com quem')).toBeInTheDocument();
+    expect(screen.getByText(passo('2 com quem'))).toBeInTheDocument();
     const botoes = within(comQuem()!).getAllByRole('button');
     expect(botoes.map((b) => b.textContent?.replace('✓', '').trim())).toEqual(['Sem preferência', 'Ana', 'Bia']);
     expect(botoes[0]).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByText('3 · dia')).toBeInTheDocument();
+    expect(screen.getByText(passo('3 dia'))).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'qua 18' }));
-    expect(screen.getByText('4 · horário')).toBeInTheDocument();
+    expect(screen.getByText(passo('4 horário'))).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: '9h' }));
-    expect(screen.getByText('5 · seus dados')).toBeInTheDocument();
+    expect(screen.getByText(passo('5 seus dados'))).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Corte 30 min' })); // desmarca
     await userEvent.click(screen.getByRole('button', { name: 'Escova 30 min' }));
     expect(comQuem()).toBeNull();
-    expect(screen.getByText('2 · dia')).toBeInTheDocument();
+    expect(screen.getByText(passo('2 dia'))).toBeInTheDocument();
   });
 
   it('os dias e horários seguem a pessoa; Sem preferência mostra todos', async () => {
@@ -558,7 +589,8 @@ describe('página pública com pessoas', () => {
     await confirmar();
     expect(m.agendarPublico).toHaveBeenCalledWith(expect.anything(), 'Carlos', '+5511987654321', '2026-11-18T12:00:00Z', 's1', 'p1');
     const status = await screen.findByRole('status');
-    expect(within(status).getByText('Corte: qua 18/11 às 9h, com Ana.')).toBeInTheDocument();
+    expect(within(status).getByText('qua 18/11 às 9h')).toBeInTheDocument();
+    expect(within(status).getByText('Corte com Ana')).toBeInTheDocument();
   });
 
   it('Sem preferência: não envia pessoa; se o banco escolheu alguém com nome, o "Pronto" diz', async () => {
@@ -569,7 +601,8 @@ describe('página pública com pessoas', () => {
     await preencher('Carlos', '11987654321');
     await confirmar();
     expect(m.agendarPublico).toHaveBeenCalledWith(expect.anything(), 'Carlos', '+5511987654321', '2026-11-18T12:00:00Z', 's1');
-    expect(within(await screen.findByRole('status')).getByText('Corte: qua 18/11 às 9h, com Ana.')).toBeInTheDocument();
+    expect(within(await screen.findByRole('status')).getByText('qua 18/11 às 9h')).toBeInTheDocument();
+    expect(within(screen.getByRole('status')).getByText('Corte com Ana')).toBeInTheDocument();
   });
 
   it('pessoa sem nome na resposta: o "Pronto" de sempre', async () => {
@@ -579,6 +612,7 @@ describe('página pública com pessoas', () => {
     await escolher9hDeQuarta();
     await preencher('Carlos', '11987654321');
     await confirmar();
-    expect(within(await screen.findByRole('status')).getByText('Corte + barba: qua 18/11 às 9h.')).toBeInTheDocument();
+    expect(within(await screen.findByRole('status')).getByText('qua 18/11 às 9h')).toBeInTheDocument();
+    expect(within(screen.getByRole('status')).getByText('Corte + barba')).toBeInTheDocument();
   });
 });

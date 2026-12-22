@@ -1,23 +1,27 @@
 /* Tokens do tema único (escuro) da Amana: cores, fontes, raios e tempos de animação usados em todo o app. */
 :root {
-  --fundo: #121012;
-  --sup: #1d1a1d;
-  --sup2: #282428;
-  --borda: #383238; /* só divisórias decorativas */
-  --borda-i: #776d77; /* contorno de tudo que é interativo (≥ 3:1) */
+  --fundo: #170f1a;
+  --sup: #221726;
+  --sup2: #2f2134;
+  --borda: #40304a; /* só divisórias decorativas */
+  --borda-i: #806c88; /* contorno de tudo que é interativo (≥ 3:1) */
   --texto: #f3eee9;
-  --sutil: #a89ea8;
+  --sutil: #b1a3b6;
   --titulo: #efe3f6;
   --marca: #b272de; /* roxo açaí */
   --marca-txt: #140d17; /* texto sobre a marca e sobre perigo cheio; nunca branco sobre --perigo */
+  --agora: #f2b632; /* amarelo-tucupi: na agenda, só o que é agora (linha do agora e próximo cliente) */
+  --papel: #f6ecdf;
   --perigo: #f07470;
   --sucesso: #7cc59a;
 
   --fonte-titulo: 'Bricolage Grotesque Variable', 'Helvetica Neue', Arial, sans-serif;
   --fonte: 'Bricolage Grotesque Variable', 'Helvetica Neue', Arial, sans-serif;
+  --fonte-letreiro: 'Bevan', 'Rockwell', serif; /* letra de barco: só o nome do negócio para o cliente */
   --fonte-mao: 'Caveat', cursive;
 
-  --raio-pilula: 999px;
+  --raio-pilula: 999px; /* só no que se escolhe (horário, pessoa, serviço) */
+  --raio-botao: 10px;
   --raio-cartao: 16px;
   --raio-campo: 12px;
 

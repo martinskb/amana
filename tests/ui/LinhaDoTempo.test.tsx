@@ -38,7 +38,7 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe('LinhaDoTempo', () => {
-  it('no modo dia, cada horário livre é uma linha própria que dá para tocar', async () => {
+  it('no modo dia, livres seguidos dividem a linha e cada horário tem seu botão', async () => {
     const onItem = vi.fn();
     const itens: Item[] = [
       { tipo: 'livre', hora: '10:00' },
@@ -46,7 +46,9 @@ describe('LinhaDoTempo', () => {
       item(ag('a1', '11:00', 'Ana'), '11:00'),
     ];
     renderComConfig(<LinhaDoTempo data={DIA} itens={itens} modo="dia" novos={new Set()} onItem={onItem} />);
-    expect(screen.getByRole('button', { name: 'Marcar ter 17/11 às 10:00' })).toHaveTextContent('livre');
+    const linha = screen.getByRole('button', { name: 'Marcar ter 17/11 às 10:00' }).closest('li')!;
+    expect(linha).toHaveTextContent('livre');
+    expect(linha).toContainElement(screen.getByRole('button', { name: 'Marcar ter 17/11 às 10:30' }));
     await userEvent.click(screen.getByRole('button', { name: 'Marcar ter 17/11 às 10:30' }));
     expect(onItem).toHaveBeenCalledWith({ tipo: 'livre', hora: '10:30' });
     expect(screen.queryByText(/livre até/)).toBeNull();

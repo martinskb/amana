@@ -56,16 +56,16 @@ describe('fazServico', () => {
   const ana = pessoa('a', 1, { servicos: ['corte'] });
 
   it('faz o serviço ligado a ela', () => {
-    expect(fazServico(ana, 'corte', 2)).toBe(true);
-    expect(fazServico(ana, 'barba', 2)).toBe(false);
+    expect(fazServico(ana, ['corte'], 2)).toBe(true);
+    expect(fazServico(ana, ['barba'], 2)).toBe(false);
   });
 
   it('sem serviço escolhido: true', () => {
-    expect(fazServico(ana, null, 2)).toBe(true);
+    expect(fazServico(ana, [], 2)).toBe(true);
   });
 
   it('negócio sem serviço ativo: true', () => {
-    expect(fazServico(ana, 'barba', 0)).toBe(true);
+    expect(fazServico(ana, ['barba'], 0)).toBe(true);
   });
 });
 
@@ -84,8 +84,8 @@ describe('livresPara e nomeNaMensagem', () => {
   };
 
   it('só quem faz o serviço, pela ordem', () => {
-    expect(livresPara({ ...base, servicoId: 's2', agendamentos: [] }).map((p) => p.id)).toEqual(['p2', 'p3']);
-    expect(livresPara({ ...base, servicoId: null, agendamentos: [] }).map((p) => p.id)).toEqual(['p1', 'p2', 'p3']);
+    expect(livresPara({ ...base, servicoIds: ['s2'], agendamentos: [] }).map((p) => p.id)).toEqual(['p2', 'p3']);
+    expect(livresPara({ ...base, servicoIds: [], agendamentos: [] }).map((p) => p.id)).toEqual(['p1', 'p2', 'p3']);
   });
 
   it('tira quem tem cliente ativo cruzando o horário; cancelado e o próprio agendamento não contam', () => {
@@ -94,12 +94,12 @@ describe('livresPara e nomeNaMensagem', () => {
       ag('y', 'p2', '2026-11-17T13:00:00Z', '2026-11-17T13:30:00Z', 'cancelado'),
       ag('z', 'p3', '2026-11-17T13:30:00Z', '2026-11-17T14:00:00Z'), // encosta, não cruza
     ];
-    expect(livresPara({ ...base, servicoId: null, agendamentos }).map((p) => p.id)).toEqual(['p2', 'p3']);
-    expect(livresPara({ ...base, servicoId: null, agendamentos, ignorar: 'x' }).map((p) => p.id)).toEqual(['p1', 'p2', 'p3']);
+    expect(livresPara({ ...base, servicoIds: [], agendamentos }).map((p) => p.id)).toEqual(['p2', 'p3']);
+    expect(livresPara({ ...base, servicoIds: [], agendamentos, ignorar: 'x' }).map((p) => p.id)).toEqual(['p1', 'p2', 'p3']);
   });
 
   it('desativada não entra', () => {
-    expect(livresPara({ ...base, pessoas: [{ ...ana, ativo: false }, bia], servicoId: 's1', agendamentos: [] }).map((p) => p.id)).toEqual(['p2']);
+    expect(livresPara({ ...base, pessoas: [{ ...ana, ativo: false }, bia], servicoIds: ['s1'], agendamentos: [] }).map((p) => p.id)).toEqual(['p2']);
   });
 
   it('nomeNaMensagem: só com 2+ ativas e pessoa com nome', () => {

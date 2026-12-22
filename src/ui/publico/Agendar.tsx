@@ -1,12 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode, type Ref } from 'react';
 import { agendarPublico, getHorariosPublicos, getHorariosServicos } from '../../data/publico';
 import { supabasePublico } from '../../data/supabasePublico';
+import { apagar, gravar, ler } from '../../lib/cache';
+import { linkCalendario } from '../../lib/calendario';
 import { abreviaDia, dataLocal, diaDaSemana, FUSO, horaCurta, horaLocal } from '../../lib/slots';
 import { MSG_WHATSAPP_INVALIDO, normalizePhone, waLink } from '../../lib/whatsapp';
 import type { CombinacaoPublica, ErroPublico, HorariosPublicos, ServicoPublico } from '../../types';
 import Esqueleto from '../Esqueleto';
+import { Circulado } from '../Caneta';
 import Chuva from '../Chuva';
 import { IconeDireita, IconeEsquerda } from '../icones';
+import Letreiro from '../Letreiro';
 import MarcaAmana from '../MarcaAmana';
 import { formatarPreco } from '../../lib/preco';
 import { usePrefereMenosMovimento } from '../animacao';
@@ -37,6 +41,27 @@ function resumo(iso: string) {
   return `${DIAS_LONGOS[diaDaSemana(dataLocal(new Date(iso), FUSO))]}, ${ddmm} às ${hora}`;
 }
 
+/** Quem já marcou neste aparelho: nome, WhatsApp e serviços da última vez. */
+type Conhecido = { nome: string; whats: string; servicos: string[] };
+const CHAVE_CONHECIDO = 'cliente-link';
+function lerConhecido(): Conhecido | null {
+  const v = ler<Conhecido>(CHAVE_CONHECIDO)?.valor;
+  return typeof v?.nome === 'string' && typeof v.whats === 'string' && Array.isArray(v.servicos) ? v : null;
+}
+
+/** Título de um passo: o número circulado à caneta e a régua que se risca. */
+function Passo({ n, children, ref }: { n: number; children: string; ref?: Ref<HTMLParagraphElement> }) {
+  return (
+    <p className="capitulo passo" ref={ref}>
+      <span className="passo-num">
+        {n}
+        <Circulado desenhar />
+      </span>{' '}
+      {children}
+    </p>
+  );
+}
+
 /** Página pública /#/agendar: o cliente escolhe um horário livre e informa nome e WhatsApp. Sem login. */
 export default function Agendar() {
   const [dados, setDados] = useState<HorariosPublicos | null>(null);
@@ -48,12 +73,13 @@ export default function Agendar() {
   const [pessoaId, setPessoaId] = useState<string | null>(null);
   const [dia, setDia] = useState<string | null>(null);
   const [horario, setHorario] = useState<string | null>(null);
-  const [nome, setNome] = useState('');
-  const [whats, setWhats] = useState('');
+  const [conhecido, setConhecido] = useState(lerConhecido);
+  const [nome, setNome] = useState(conhecido?.nome ?? '');
+  const [whats, setWhats] = useState(conhecido?.whats ?? '');
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [fechado, setFechado] = useState(false);
-  const [marcado, setMarcado] = useState<{ nome: string; inicio: string; servico: string | null; pessoa: string | null } | null>(null);
+  const [marcado, setMarcado] = useState<{ nome: string; inicio: string; servico: string | null; pessoa: string | null; minutos: number } | null>(null);
   const fichas = useRef<HTMLDivElement>(null);
   const rolarDias = (sentido: -1 | 1) => fichas.current?.scrollBy({ left: sentido * 3 * 70, behavior: 'smooth' });
 
@@ -66,10 +92,16 @@ export default function Agendar() {
     if (rolar) passos.current[rolar.alvo]?.scrollIntoView?.({ behavior: menosMovimento ? 'auto' : 'smooth', block: 'start' });
   }, [rolar, menosMovimento]);
 
+  const primeiraCarga = useRef(true);
   const carregar = useCallback(async () => {
     setFalhaCarga(false);
     try {
-      setDados(await getHorariosPublicos(supabasePublico));
+      const novos = await getHorariosPublicos(supabasePublico);
+      setDados(novos);
+      // quem volta encontra "o de sempre" marcado, se os serviços ainda têm horário; só na primeira carga
+      if (primeiraCarga.current)
+        setServicoIds((lerConhecido()?.servicos ?? []).filter((id) => novos.servicos?.some((s) => s.id === id && s.horarios.length > 0)));
+      primeiraCarga.current = false;
     } catch {
       setFalhaCarga(true); // sem internet ou projeto pausado
     }
@@ -83,6 +115,16 @@ export default function Agendar() {
   useEffect(() => {
     void carregar();
   }, [carregar]);
+
+  function naoSouEu() {
+    apagar(CHAVE_CONHECIDO);
+    setConhecido(null);
+    setNome('');
+    setWhats('');
+    setServicoIds([]);
+    setPessoaId(null);
+    setHorario(null);
+  }
 
   // dois ou mais serviços: pede ao banco os horários em que a soma cabe, só de quem faz todos
   useEffect(() => {
@@ -159,7 +201,9 @@ export default function Agendar() {
         ? await agendarPublico(supabasePublico, nomeLimpo, `+${tel}`, horario, enviarServicos, daPessoa.id)
         : await agendarPublico(supabasePublico, nomeLimpo, `+${tel}`, horario, enviarServicos);
       if (r.ok) {
-        setMarcado({ nome: nomeLimpo, inicio: r.inicio, servico: nomeEscolha || null, pessoa: r.pessoa ?? null });
+        // shortcut: sem serviço o link não diz a duração, 30 min no calendário; trocar se o banco mandar passo_min
+        setMarcado({ nome: nomeLimpo, inicio: r.inicio, servico: nomeEscolha || null, pessoa: r.pessoa ?? null, minutos: duracaoEscolha || 30 });
+        gravar<Conhecido>(CHAVE_CONHECIDO, { nome: nomeLimpo, whats, servicos: servicoIds });
       } else if (r.erro === 'link_fechado') {
         setFechado(true);
       } else {
@@ -185,7 +229,7 @@ export default function Agendar() {
   const falar = (texto: string) =>
     telNegocio ? (
       <a className="botao" href={waLink(telNegocio, texto)} target="_blank" rel="noreferrer">
-        Falar com a barbearia
+        Falar no WhatsApp
       </a>
     ) : null;
 
@@ -209,11 +253,13 @@ export default function Agendar() {
       </main>
     );
 
-  const titulo = (
-    <>
+  // no PC, o topo vira um painel fixo à esquerda, como o casco pintado, e os passos ocupam o resto
+  const topo = (frase: ReactNode = null, soLargo = false) => (
+    <header className={`publico-topo${soLargo ? ' so-largo' : ''}`} aria-hidden={soLargo || undefined}>
       <Chuva altura={260} gotas={14} />
-      <h1>{dados.nome_negocio}</h1>
-    </>
+      <Letreiro>{dados.nome_negocio}</Letreiro>
+      {frase}
+    </header>
   );
   const assinatura = (
     <footer className="assinatura">
@@ -227,27 +273,46 @@ export default function Agendar() {
     return (
       <>
         <main className="publico">
-          {titulo}
+          {/* o nome já está no cartão; aqui é só o painel do PC */}
+          {topo(null, true)}
+          <Chuva altura={260} gotas={14} />
           <div role="status" className="sucesso">
-            {/* a gota cai, bate e abre ondas; só então o ✓ se desenha */}
-            <span className="pouso" aria-hidden="true">
-              <svg className="gota-pouso" viewBox="0 0 20 26" width="20" height="26">
-                <path d="M10 1C10 1 2 12 2 17a8 8 0 0 0 16 0C18 12 10 1 10 1Z" />
-              </svg>
-              <span className="onda" />
-              <span className="onda" />
-            </span>
-            <svg className="check" width="96" height="96" viewBox="0 0 96 96" aria-hidden="true">
-              <circle className="check-circulo" cx="48" cy="48" r="44" />
-              <path className="check-traco" d="M30 49l12 12 24-26" />
-            </svg>
             <h2>Pronto, {marcado.nome}!</h2>
-            <p className="resumo-sucesso">
-              {marcado.servico ? `${marcado.servico}: ` : 'Seu horário: '}
-              {d} {ddmm} às {hora}
-              {marcado.pessoa ? `, com ${marcado.pessoa}` : ''}.
-            </p>
+            {/* o cartãozinho de horário, para o cliente tirar print; a gota cai no canto e vira o carimbo ✓ */}
+            <div className="cartao-horario">
+              <Letreiro>{dados.nome_negocio}</Letreiro>
+              <p className="ch-quando">
+                {d} {ddmm} às {hora}
+              </p>
+              {(marcado.servico || marcado.pessoa) && (
+                <p className="ch-que">
+                  {marcado.servico}
+                  {marcado.servico && marcado.pessoa && <br />}
+                  {marcado.pessoa && ` com ${marcado.pessoa}`}
+                </p>
+              )}
+              <span className="carimbo" aria-hidden="true">
+                <svg className="gota-pouso" viewBox="0 0 20 26" width="20" height="26">
+                  <path d="M10 1C10 1 2 12 2 17a8 8 0 0 0 16 0C18 12 10 1 10 1Z" />
+                </svg>
+                <span className="onda" />
+                <span className="onda" />
+                <svg className="check" width="64" height="64" viewBox="0 0 96 96">
+                  <circle className="check-circulo" cx="48" cy="48" r="44" />
+                  <path className="check-traco" d="M30 49l12 12 24-26" />
+                </svg>
+              </span>
+            </div>
           </div>
+          <a
+            className="botao calendario"
+            href={linkCalendario({ titulo: `${marcado.servico ?? 'Horário'} · ${dados.nome_negocio}`, inicio: marcado.inicio, minutos: marcado.minutos })}
+            download="horario.ics"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Pôr no calendário
+          </a>
           {falar(
             marcado.servico
               ? `Oi! Marquei ${marcado.servico} ${d} ${ddmm} às ${hora}${com} pelo link.`
@@ -263,7 +328,7 @@ export default function Agendar() {
     return (
       <>
         <main className="publico">
-          {titulo}
+          {topo()}
           <p className="aviso-publico">
             {fechado || !dados.link_ativo ? 'Agendamento online fechado no momento.' : 'Sem horários livres nos próximos dias.'}
           </p>
@@ -276,11 +341,21 @@ export default function Agendar() {
   return (
     <>
       <main className="publico">
-        {titulo}
-        <p className="sutil lead">Escolha e pronto: o horário é seu.</p>
+        {topo(
+          conhecido ? (
+            <p className="sutil lead">
+              Oi de novo, {conhecido.nome.split(' ')[0]}!{' '}
+              <button type="button" className="texto" onClick={naoSouEu}>
+                não sou eu
+              </button>
+            </p>
+          ) : (
+            <p className="sutil lead">Escolha e pronto: o horário é seu.</p>
+          ),
+        )}
         {comServico && (
           <>
-            <p className="capitulo">1 · serviço</p>
+            <Passo n={1}>serviço</Passo>
             <div className="servicos" role="group" aria-label="Serviços">
               {servicos.map((s) => (
                 <button
@@ -329,7 +404,7 @@ export default function Agendar() {
 
         {comEscolha && (
           <>
-            <p className="capitulo" ref={(el) => void (passos.current.quem = el)}>2 · com quem</p>
+            <Passo n={2} ref={(el) => void (passos.current.quem = el)}>com quem</Passo>
             <div className="servicos com-quem" role="group" aria-label="Com quem">
               <button
                 type="button"
@@ -376,9 +451,7 @@ export default function Agendar() {
         )}
 
         {(!comServico || servico) && (
-          <p className="capitulo" ref={(el) => void (passos.current.dia = el)}>
-            {passoDia} · dia
-          </p>
+          <Passo n={passoDia} ref={(el) => void (passos.current.dia = el)}>dia</Passo>
         )}
         {(!comServico || servico) && (
         <div className="dias-faixa">
@@ -409,9 +482,7 @@ export default function Agendar() {
         )}
 
         {dia && porDia.has(dia) && (
-          <p className="capitulo" ref={(el) => void (passos.current.horario = el)}>
-            {passoDia + 1} · horário
-          </p>
+          <Passo n={passoDia + 1} ref={(el) => void (passos.current.horario = el)}>horário</Passo>
         )}
         {dia && porDia.has(dia) && (
           <div key={dia} className="horarios" role="group" aria-label="Horários">
@@ -433,7 +504,7 @@ export default function Agendar() {
 
         {horario && (
           <form onSubmit={confirmar} className="formulario" ref={(el) => void (passos.current.dados = el)}>
-            <p className="capitulo">{passoDia + 2} · seus dados</p>
+            <Passo n={passoDia + 2}>seus dados</Passo>
             <p className="resumo-escolha">
               {varios &&
                 selecionados.map((s) => (
@@ -489,6 +560,7 @@ export default function Agendar() {
                   Os dados ficam em serviços de nuvem usados pela agenda (banco de dados e cópia de segurança no
                   Google Drive). Seu cadastro (nome e WhatsApp) é apagado uma semana depois do último atendimento, e o histórico de cada horário, 3 meses depois.
                 </li>
+                <li>Este aparelho lembra seu nome, WhatsApp e serviço para a próxima vez. Toque em “não sou eu”, no começo da página, para apagar.</li>
                 <li>
                   Para ver, corrigir ou apagar seus dados, é só{' '}
                   {telNegocio ? (

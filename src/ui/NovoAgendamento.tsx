@@ -5,7 +5,8 @@ import { ConflitoDeHorarioError } from '../data/erros';
 import { supabase } from '../data/supabase';
 import { dataLocal, horaLocal, instanteLocal } from '../lib/slots';
 import { mensagemConfirmar } from '../lib/mensagens';
-import { nomesServicos } from '../lib/servicosDoAgendamento';
+import { formatarPreco } from '../lib/preco';
+import { idsServicos } from '../lib/servicosDoAgendamento';
 import { ativas, fazServico, livresPara, nomeDaPessoa, nomeNaMensagem, variasPessoas } from '../lib/pessoas';
 import { MSG_WHATSAPP_INVALIDO, normalizePhone, waLink } from '../lib/whatsapp';
 import type { Agendamento, AgendamentoCompleto, Cliente, Pessoa, Servico } from '../types';
@@ -28,20 +29,25 @@ export default function NovoAgendamento({ inicial, agendamento, servicos, agenda
   const { config, pessoas } = useConfig();
   const varias = variasPessoas(pessoas);
   const editando = Boolean(agendamento);
-  // marcado pelo link com vários serviços: aqui só muda dia, hora, pessoa e observação; serviços e duração ficam
-  const variosServicos = (agendamento?.itens?.length ?? 0) > 1;
-  const minutosOriginais = agendamento ? Math.round((new Date(agendamento.fim).getTime() - new Date(agendamento.inicio).getTime()) / 60_000) : 0;
   const [data, setData] = useState(agendamento ? dataLocal(new Date(agendamento.inicio), config.fuso) : inicial?.data ?? '');
   const [hora, setHora] = useState(agendamento ? horaLocal(new Date(agendamento.inicio), config.fuso) : inicial?.hora ?? '');
-  const opcoes = servicos.filter((s) => s.ativo || s.id === agendamento?.servico_id);
-  // '' = sem serviço: ocupa um horário (passo_min)
-  const [servicoId, setServicoId] = useState(agendamento?.servico_id ?? '');
+  const [servicosAntes] = useState(() => (agendamento ? idsServicos(agendamento) : []));
+  // nenhum = sem serviço: ocupa um horário (passo_min)
+  const [servicoIds, setServicoIds] = useState(servicosAntes);
+  const opcoes = servicos.filter((s) => s.ativo || servicosAntes.includes(s.id));
+  const escolhidos = servicoIds.map((id) => servicos.find((s) => s.id === id)).filter((s): s is Servico => !!s);
+  // sem mexer nos serviços, a edição mantém a duração e os preços de quando foi marcado
+  const mudouServicos = servicoIds.join() !== servicosAntes.join();
+  const minutos =
+    agendamento && !mudouServicos
+      ? Math.round((new Date(agendamento.fim).getTime() - new Date(agendamento.inicio).getTime()) / 60_000)
+      : escolhidos.reduce((soma, s) => soma + s.duracao_min, 0) || config.passo_min;
+  const total = escolhidos.every((s) => s.preco_centavos != null) ? escolhidos.reduce((soma, s) => soma + s.preco_centavos!, 0) : null;
   const [observacao, setObservacao] = useState(agendamento?.observacao ?? '');
   // a pessoa pedida (a do agendamento, a do filtro ou a escolhida no campo); null = a primeira livre
   const [pessoaId, setPessoaId] = useState<string | null>(agendamento?.pessoa_id ?? filtro);
 
   // "Com quem": quem faz o serviço e está livre no horário (sem horário ainda, quem faz o serviço)
-  const servicoEscolhido = servicos.find((s) => s.id === servicoId) ?? null;
   const servicosAtivos = servicos.filter((s) => s.ativo).length;
   let quemPode: Pessoa[] = [];
   if (varias) {
@@ -49,15 +55,15 @@ export default function NovoAgendamento({ inicial, agendamento, servicos, agenda
       const ini = instanteLocal(data, hora, config.fuso);
       quemPode = livresPara({
         pessoas,
-        servicoId: servicoId || null,
+        servicoIds,
         servicosAtivos,
         inicio: ini,
-        fim: new Date(ini.getTime() + (variosServicos ? minutosOriginais : (servicoEscolhido?.duracao_min ?? config.passo_min)) * 60_000),
+        fim: new Date(ini.getTime() + minutos * 60_000),
         agendamentos,
         ignorar: agendamento?.id,
       });
     } else {
-      quemPode = ativas(pessoas).filter((p) => fazServico(p, servicoId || null, servicosAtivos));
+      quemPode = ativas(pessoas).filter((p) => fazServico(p, servicoIds, servicosAtivos));
     }
   }
   // nunca troca escondido: a escolhida é a que aparece no campo
@@ -87,10 +93,9 @@ export default function NovoAgendamento({ inicial, agendamento, servicos, agenda
   async function salvar(e: FormEvent) {
     e.preventDefault();
     setErro(null);
-    const servico = servicos.find((s) => s.id === servicoId) ?? null;
     if (!data || !hora) return setErro('Escolha a data e a hora.');
     const inicio = instanteLocal(data, hora, config.fuso);
-    const fim = new Date(inicio.getTime() + (variosServicos ? minutosOriginais : (servico?.duracao_min ?? config.passo_min)) * 60_000);
+    const fim = new Date(inicio.getTime() + minutos * 60_000);
     const obs = observacao.trim() || null;
     if (varias && !escolhida) return setErro('Ninguém livre que faça esse serviço nesse horário.');
     const comPessoa = varias && escolhida ? { pessoa_id: escolhida.id } : {};
@@ -98,13 +103,9 @@ export default function NovoAgendamento({ inicial, agendamento, servicos, agenda
     setSalvando(true);
     try {
       if (agendamento) {
-        await editarAgendamento(supabase, agendamento.id, {
-          ...(variosServicos ? {} : { servico_id: servico?.id ?? null }),
-          inicio: inicio.toISOString(),
-          fim: fim.toISOString(),
-          observacao: obs,
-          ...comPessoa,
-        });
+        const campos = { inicio: inicio.toISOString(), fim: fim.toISOString(), observacao: obs, ...comPessoa };
+        if (mudouServicos) await editarAgendamento(supabase, agendamento.id, { ...campos, servico_id: servicoIds[0] ?? null }, escolhidos);
+        else await editarAgendamento(supabase, agendamento.id, campos);
       } else {
         let quem = cliente;
         if (!quem) {
@@ -115,14 +116,14 @@ export default function NovoAgendamento({ inicial, agendamento, servicos, agenda
         }
         await criarAgendamento(supabase, {
           cliente_id: quem.id,
-          servico_id: servico?.id ?? null,
+          servico_id: servicoIds[0] ?? null,
           inicio: inicio.toISOString(),
           fim: fim.toISOString(),
           status: 'marcado',
           observacao: obs,
           origem: 'dono',
           ...comPessoa,
-        });
+        }, escolhidos);
         setMarcado({ nome: quem.nome, telefone: quem.telefone, inicio: inicio.toISOString(), pessoa: nomeNaMensagem(escolhida?.id, pessoas) });
         return;
       }
@@ -191,22 +192,24 @@ export default function NovoAgendamento({ inicial, agendamento, servicos, agenda
           </>
         )}
 
-        {variosServicos ? (
-          <p className="sutil">
-            Serviços: {nomesServicos(agendamento!)} ({minutosOriginais} min)
-          </p>
-        ) : (
-          <label>
-            Serviço
-            <select value={servicoId} onChange={(e) => setServicoId(e.target.value)}>
-              <option value="">Sem serviço</option>
-              {opcoes.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.nome} ({s.duracao_min} min)
-                </option>
-              ))}
-            </select>
-          </label>
+        {opcoes.length > 0 && (
+          <div role="group" aria-label="Serviços" className="escolher-servicos">
+            <span className="sutil">Serviços</span>
+            {opcoes.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                aria-pressed={servicoIds.includes(s.id)}
+                onClick={() => setServicoIds((ids) => (ids.includes(s.id) ? ids.filter((x) => x !== s.id) : [...ids, s.id]))}
+              >
+                {s.nome}
+              </button>
+            ))}
+            <span className="sutil total" role="status">
+              {escolhidos.length === 0 && 'Sem serviço · '}
+              {minutos} min{escolhidos.length > 0 && mudouServicos && total !== null && ` · ${formatarPreco(total)}`}
+            </span>
+          </div>
         )}
         {varias &&
           (escolhida ? (

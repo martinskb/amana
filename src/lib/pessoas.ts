@@ -17,10 +17,9 @@ export function nomeDaPessoa(p: Pessoa, pessoas: Pessoa[]): string {
   return `Pessoa ${ativas(pessoas).findIndex((x) => x.id === p.id) + 1}`;
 }
 
-/** Sem serviço escolhido, ou sem serviço ativo no negócio, todo mundo "faz o serviço". */
-export function fazServico(p: Pessoa, servicoId: string | null, servicosAtivos: number): boolean {
-  if (servicoId === null || servicosAtivos === 0) return true;
-  return p.servicos.includes(servicoId);
+/** Sem serviço escolhido, ou sem serviço ativo no negócio, todo mundo "faz o serviço"; com vários, precisa fazer todos. */
+export function fazServico(p: Pessoa, servicoIds: string[], servicosAtivos: number): boolean {
+  return servicosAtivos === 0 || servicoIds.every((id) => p.servicos.includes(id));
 }
 
 /**
@@ -30,7 +29,7 @@ export function fazServico(p: Pessoa, servicoId: string | null, servicosAtivos: 
  */
 export function livresPara(args: {
   pessoas: Pessoa[];
-  servicoId: string | null;
+  servicoIds: string[];
   servicosAtivos: number;
   inicio: Date;
   fim: Date;
@@ -50,7 +49,7 @@ export function livresPara(args: {
       )
       .map((a) => a.pessoa_id),
   );
-  return ativas(args.pessoas).filter((p) => fazServico(p, args.servicoId, args.servicosAtivos) && !ocupadas.has(p.id));
+  return ativas(args.pessoas).filter((p) => fazServico(p, args.servicoIds, args.servicosAtivos) && !ocupadas.has(p.id));
 }
 
 /** O nome que entra nas mensagens ("às 10h com Ana"): só com 2+ ativas e se ela tem nome. */

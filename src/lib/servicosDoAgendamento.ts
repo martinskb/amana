@@ -1,6 +1,6 @@
 import type { AgendamentoCompleto } from '../types';
 
-/** "Cabelo + Barba" (os serviços marcados pelo link, na ordem) ou o serviço único; null sem serviço. */
+/** "Cabelo + Barba" (os serviços marcados, na ordem) ou o serviço único; null sem serviço. */
 export function nomesServicos(a: Pick<AgendamentoCompleto, 'servico' | 'itens'>): string | null {
   const nomes = (a.itens ?? [])
     .slice()
@@ -8,6 +8,12 @@ export function nomesServicos(a: Pick<AgendamentoCompleto, 'servico' | 'itens'>)
     .map((i) => i.servico?.nome)
     .filter((n): n is string => !!n);
   return nomes.length > 1 ? nomes.join(' + ') : (a.servico?.nome ?? nomes[0] ?? null);
+}
+
+/** Os ids dos serviços, na ordem; sem itens (ou guardados sem id por uma versão antiga), o serviço único. */
+export function idsServicos(a: Pick<AgendamentoCompleto, 'servico_id' | 'itens'>): string[] {
+  const ids = (a.itens ?? []).slice().sort((x, y) => x.ordem - y.ordem).map((i) => i.servico_id);
+  return ids.length > 0 && ids.every((id) => id !== undefined) ? ids : a.servico_id ? [a.servico_id] : [];
 }
 
 /** Soma dos preços guardados na marcação; null se não há itens ou algum está sem preço. */
