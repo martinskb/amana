@@ -27,3 +27,20 @@ export function agruparLivres(itens: Item[], passoMin: number): ItemSemana[] {
   }
   return saida;
 }
+
+/** No dia: livres seguidos (de passo em passo) com as mesmas pessoas ficam no mesmo grupo; o resto vai sozinho. */
+export function juntarLivres<T extends Item | ItemSemana>(itens: readonly T[], passoMin: number): T[][] {
+  const grupos: T[][] = [];
+  for (const item of itens) {
+    const ultimo = grupos.at(-1)?.at(-1);
+    if (
+      item.tipo === 'livre' &&
+      ultimo?.tipo === 'livre' &&
+      minutos(item.hora) === minutos(ultimo.hora) + passoMin &&
+      (item.pessoas ?? []).join() === (ultimo.pessoas ?? []).join()
+    )
+      grupos.at(-1)!.push(item);
+    else grupos.push([item]);
+  }
+  return grupos;
+}

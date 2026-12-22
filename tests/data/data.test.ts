@@ -32,6 +32,21 @@ describe('camada de dados', () => {
     await expect(criarAgendamento(db, novo)).rejects.toBeInstanceOf(ConflitoDeHorarioError);
   });
 
+  it('criarAgendamento com serviços: se eles não gravam, apaga o agendamento para poder tentar de novo', async () => {
+    let apagado: string | null = null;
+    servidor.use(
+      http.post(`${REST}/agendamentos`, () => HttpResponse.json({ id: 'a9' })),
+      http.delete(`${REST}/agendamento_servicos`, () => new HttpResponse(null, { status: 204 })),
+      http.post(`${REST}/agendamento_servicos`, () => HttpResponse.json({ code: 'XX000', message: 'falhou' }, { status: 500 })),
+      http.delete(`${REST}/agendamentos`, ({ request }) => {
+        apagado = new URL(request.url).searchParams.get('id');
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    await expect(criarAgendamento(db, novo, [{ id: 's1', nome: 'Corte', duracao_min: 30, ativo: true }])).rejects.toThrow();
+    expect(apagado).toBe('eq.a9');
+  });
+
   it('editarAgendamento traduz 23P01 em ConflitoDeHorarioError', async () => {
     servidor.use(http.patch(`${REST}/agendamentos`, conflito));
     await expect(editarAgendamento(db, 'a1', { inicio: novo.inicio, fim: novo.fim })).rejects.toBeInstanceOf(

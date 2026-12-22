@@ -27,15 +27,19 @@ O link só mostra os horários livres, nunca o nome de outros clientes. Para fec
 
 ## Marcar um horário
 
-1. Na aba **Agenda**, toque num horário com a palavra "livre" e em **Marcar cliente** (ou em **+ Novo**).
+1. Na aba **Agenda**, toque num horário livre e em **Marcar cliente** (ou em **+ Novo**).
 2. Digite o nome do cliente. Se ele já veio antes, toque no nome que aparecer. Se é novo, preencha o telefone com DDD.
-3. Se quiser, escolha o serviço (sem serviço, ocupa um horário). Confira a data e a hora e toque em **Salvar**.
+3. Se quiser, toque em um ou mais serviços: o tempo e o preço são somados (sem serviço, ocupa um horário). Confira a data e a hora e toque em **Salvar**.
 
 Se aparecer "Esse horário já está ocupado.", escolha outro horário.
 
 Toque num agendamento para **Confirmar no WhatsApp**, **Concluir**, marcar que **Faltou**, **Editar**, abrir o **WhatsApp** do cliente ou **Cancelar**. Depois de confirmar, toque em **Abrir WhatsApp** para mandar a confirmação pronta. Depois de cancelar, toque em **Avisar no WhatsApp** para mandar a mensagem de cancelamento, já com o link para o cliente remarcar. Logo depois de marcar um cliente, o app oferece **Mandar confirmação no WhatsApp**.
 
+Tocou errado? Depois de **Concluir** ou **Faltou**, aparece **Desfazer** por alguns segundos. Depois de cancelar, toque em **Desfazer cancelamento** antes de fechar.
+
 As mensagens são prontas: você não precisa escrever nada.
+
+No celular, arraste a agenda para o lado para trocar de dia.
 
 ## Lembrar os clientes de amanhã
 

@@ -1,11 +1,13 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { criarExtra, fecharHorario, removerAjuste } from '../data/ajustes';
+import { mudarStatus } from '../data/agendamentos';
+import { ConflitoDeHorarioError } from '../data/erros';
 import { listServicos } from '../data/servicos';
 import { supabase } from '../data/supabase';
 import { gravar, ler } from '../lib/cache';
 import { abreviaDia, dataLocal, freeSlots, gerarHorarios, horaLocal, instanteLocal, nomeDiaExtenso, somarDias } from '../lib/slots';
 import { ativas, nomeDaPessoa, variasPessoas } from '../lib/pessoas';
-import type { AgendamentoCompleto, HorarioAjuste, Pessoa, Servico } from '../types';
+import type { AgendamentoCompleto, HorarioAjuste, Pessoa, Servico, Status } from '../types';
 import { useConfig } from './contexto';
 import BackupBanner from './BackupBanner';
 import CabecalhoAgenda from './CabecalhoAgenda';
@@ -317,11 +319,31 @@ export default function Agenda() {
     }
   }
 
-  function depoisDeSalvar() {
+  function recarregarTudo() {
     setVersao((v) => v + 1);
-    setPainel(null);
     void carregar();
     void buscarNovos();
+  }
+  function depoisDeSalvar() {
+    setPainel(null);
+    recarregarTudo();
+  }
+
+  // depois de Concluir ou Faltou, um aviso por alguns segundos deixa voltar atrás (sem `voltar`, é só o erro)
+  const [aviso, setAviso] = useState<{ texto: string; voltar?: { id: string; status: Status } } | null>(null);
+  useEffect(() => {
+    if (!aviso) return;
+    const t = setTimeout(() => setAviso(null), 8000);
+    return () => clearTimeout(t);
+  }, [aviso]);
+  async function desfazer({ id, status }: { id: string; status: Status }) {
+    setAviso(null);
+    try {
+      await mudarStatus(supabase, id, status);
+      recarregarTudo();
+    } catch (e) {
+      setAviso({ texto: e instanceof ConflitoDeHorarioError ? 'Esse horário já foi ocupado.' : 'Não foi possível desfazer. Confira a internet.' });
+    }
   }
 
   // durante a animação de saída o painel já é null: continua mostrando o último conteúdo
@@ -473,8 +495,9 @@ export default function Agenda() {
           agendamentos={agsComPessoa}
           servicosAtivos={servicosAtivos}
           onEditar={() => setPainel({ tipo: 'editar', agendamento: p.agendamento })}
-          onMudou={() => {
+          onMudou={(mudanca) => {
             ver(p.agendamento);
+            setAviso(mudanca ? { texto: mudanca.texto, voltar: mudanca } : null);
             depoisDeSalvar();
           }}
           onFechar={() => setPainel(null)}
@@ -521,11 +544,13 @@ export default function Agenda() {
     <main className="agenda">
       <Chuva altura={larga ? 280 : 230} />
       <AnuncioNovos novos={novos} chegaram={chegaramAgora} fuso={config.fuso} />
-      <div className="agenda-layout">
+      <div className={`agenda-layout ${modo}`}>
         <div className="agenda-coluna" inert={modal} aria-hidden={modal || undefined}>
+          {/* no PC isto é a lateral esquerda, e a agenda fica com o meio */}
+          <div className="agenda-lado">
           <CabecalhoAgenda linkUsado={!agendamentos || agendamentos.some((a) => a.origem === 'link')} />
           {/* na tela larga, a lista do resumo faz esse papel */}
-          {!larga && (
+          {(!larga || modo === 'semana') && (
             <NotaNovosFora novos={novos} chegaram={chegaramAgora} de={segunda} ate={ate} fuso={config.fuso} onIr={escolherDia} />
           )}
           <div className="agenda-titulo">
@@ -596,6 +621,7 @@ export default function Agenda() {
               </button>
             </p>
           )}
+          </div>
           {!agendamentos && !erro && <Esqueleto linhas={6} />}
 
           {agendamentos && (
@@ -607,7 +633,7 @@ export default function Agenda() {
               {modo === 'dia'
                 ? dia()
                 : [...porDia].map(([data, itens]) => (
-                    <section key={data} className="dia">
+                    <section key={data} className={`dia${data === hoje ? ' hoje' : ''}`}>
                       <h3>
                         {abreviaDia(data)} {ddmm(data)}
                       </h3>
@@ -633,7 +659,7 @@ export default function Agenda() {
           {!larga && <CartaoAmanha pessoa={filtro} />}
           <BackupBanner />
         </div>
-        {larga && painel === null && <ResumoLateral novos={novos} onEntendi={filtro === null ? verTodos : () => verEstes(novos)} versao={versao} pessoa={filtro} />}
+        {larga && modo === 'dia' && painel === null && <ResumoLateral novos={novos} onEntendi={filtro === null ? verTodos : () => verEstes(novos)} versao={versao} pessoa={filtro} />}
         {/* sempre aqui, nos dois modos: trocar a largura não desmonta o que está aberto */}
         <Painel
           aberto={painel !== null}
@@ -643,6 +669,18 @@ export default function Agenda() {
         >
           {ultimoPainel.current && <Fragment key={chaveDoConteudo(ultimoPainel.current)}>{conteudoPainel(ultimoPainel.current)}</Fragment>}
         </Painel>
+      </div>
+      <div aria-live="polite">
+        {aviso && (
+          <div className="aviso-desfazer">
+            <span>{aviso.texto}</span>
+            {aviso.voltar && (
+              <button type="button" className="texto" onClick={() => void desfazer(aviso.voltar!)}>
+                Desfazer
+              </button>
+            )}
+          </div>
+        )}
       </div>
       {!larga && (
         <div inert={modal} aria-hidden={modal || undefined}>

@@ -135,10 +135,10 @@ describe('Agenda com duas pessoas', () => {
 
   it('livre no modo dia diz quem está livre; com o filtro, igual a hoje', async () => {
     renderComConfig(<Agenda />, CONFIG_TESTE, [ANA, BIA]);
-    expect(await screen.findByRole('button', { name: 'Marcar ter 17/11 às 09:00' })).toHaveTextContent('livre · Ana · Bia');
+    expect((await screen.findByRole('button', { name: 'Marcar ter 17/11 às 09:00' })).closest('li')).toHaveTextContent('livre · Ana · Bia');
     expect(screen.getByRole('button', { name: 'Marcar ter 17/11 às 10:00' })).toHaveTextContent('livre · Bia');
     await userEvent.click(within(filtro()).getByRole('button', { name: 'Ana' }));
-    expect(screen.getByRole('button', { name: 'Marcar ter 17/11 às 09:00' })).toHaveTextContent(/^09:00 livre$/);
+    expect(screen.getByRole('button', { name: 'Marcar ter 17/11 às 09:00' }).closest('li')).toHaveTextContent(/^09:00 livre09:00/);
     expect(screen.queryByRole('button', { name: 'Marcar ter 17/11 às 10:00' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Marcar ter 17/11 às 11:00' })).toBeInTheDocument();
   });
@@ -186,7 +186,7 @@ describe('Agenda com uma pessoa', () => {
     await itemDe('João');
     expect(screen.queryByRole('group', { name: 'Pessoa' })).toBeNull();
     expect(screen.queryByText('Ana')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Marcar ter 17/11 às 09:00' })).toHaveTextContent(/^09:00 livre$/);
+    expect(screen.getByRole('button', { name: 'Marcar ter 17/11 às 09:00' }).closest('li')).toHaveTextContent(/^09:00 livre09:00/);
   });
 });
 
@@ -211,7 +211,7 @@ describe('painéis com duas pessoas', () => {
     await userEvent.type(screen.getByLabelText('Cliente'), 'Rui');
     await userEvent.type(screen.getByLabelText('Telefone'), '11955554444');
     await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
-    expect(m.criarAgendamento).toHaveBeenCalledWith({}, expect.objectContaining({ pessoa_id: 'p2' }));
+    expect(m.criarAgendamento).toHaveBeenCalledWith({}, expect.objectContaining({ pessoa_id: 'p2' }), []);
     const link = await screen.findByRole('link', { name: 'Mandar confirmação no WhatsApp' });
     expect(decodeURIComponent(link.getAttribute('href')!)).toContain('às 10h com Bia. Até lá!');
   });
@@ -221,7 +221,7 @@ describe('painéis com duas pessoas', () => {
     await abrirNovo('09:00');
     expect(opcoes('Com quem')).toEqual(['Ana', 'Bia']);
     expect(valorDe('Com quem')).toBe('Ana');
-    await userEvent.selectOptions(screen.getByLabelText('Serviço'), 's2');
+    await userEvent.click(screen.getByRole('button', { name: 'Escova' }));
     expect(opcoes('Com quem')).toEqual(['Bia']);
   });
 
@@ -237,11 +237,12 @@ describe('painéis com duas pessoas', () => {
     await userEvent.click(await itemDe('João'));
     await userEvent.click(screen.getByRole('button', { name: 'Editar' }));
     expect(valorDe('Com quem')).toBe('Ana');
-    await userEvent.selectOptions(screen.getByLabelText('Serviço'), 's2');
+    await userEvent.click(screen.getByRole('button', { name: 'Corte' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Escova' }));
     expect(valorDe('Com quem')).toBe('Bia');
     expect(screen.getByText(/Ana não faz esse serviço ou não está livre nesse horário: vai com Bia/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
-    expect(m.editarAgendamento).toHaveBeenCalledWith({}, 'a1', expect.objectContaining({ servico_id: 's2', pessoa_id: 'p2' }));
+    expect(m.editarAgendamento).toHaveBeenCalledWith({}, 'a1', expect.objectContaining({ servico_id: 's2', pessoa_id: 'p2' }), [expect.objectContaining({ id: 's2' })]);
   });
 
   it('Detalhe: "com Ana" troca para outra pessoa livre que faz o serviço', async () => {

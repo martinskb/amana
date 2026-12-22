@@ -363,7 +363,7 @@ describe('Agenda', () => {
       status: 'marcado',
       observacao: null,
       origem: 'dono',
-    });
+    }, []);
   });
 
   it('cliente novo é cadastrado com o telefone normalizado', async () => {
@@ -375,7 +375,7 @@ describe('Agenda', () => {
     await userEvent.type(screen.getByLabelText('Telefone'), '(11) 97777-6666');
     await salvar();
     expect(m.findOrCreateCliente).toHaveBeenCalledWith({}, 'Pedro', '5511977776666');
-    expect(m.criarAgendamento).toHaveBeenCalledWith({}, expect.objectContaining({ cliente_id: 'c9' }));
+    expect(m.criarAgendamento).toHaveBeenCalledWith({}, expect.objectContaining({ cliente_id: 'c9' }), []);
   });
 
   it('salvar com telefone inválido mostra "WhatsApp inválido" e não grava', async () => {
@@ -406,7 +406,6 @@ describe('Agenda', () => {
     fireEvent.change(screen.getByLabelText('Hora'), { target: { value: '11:00' } });
     await salvar();
     expect(m.editarAgendamento).toHaveBeenCalledWith({}, 'a1', {
-      servico_id: 's1',
       inicio: '2026-11-17T14:00:00.000Z',
       fim: '2026-11-17T14:30:00.000Z',
       observacao: null,
@@ -689,7 +688,7 @@ describe('Agenda', () => {
     expect(await within(amanha).findByText('1 cliente pra lembrar')).toBeInTheDocument();
     expect(screen.queryByText('Não foi possível carregar os clientes de amanhã.')).toBeNull();
     await abrirNovo();
-    expect(within(screen.getByRole('dialog')).getByRole('option', { name: /Corte/ })).toBeInTheDocument();
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Corte' })).toBeInTheDocument();
   });
 
   it('serviços buscados ficam guardados no aparelho', async () => {
@@ -808,8 +807,9 @@ describe('Agenda', () => {
   it('o formulário começa em "Sem serviço" e ocupa um horário (30 min)', async () => {
     renderComConfig(<Agenda />);
     await abrirNovo();
-    expect(screen.getByLabelText('Serviço')).toHaveValue('');
-    expect(screen.getByRole('option', { name: 'Sem serviço' })).toBeInTheDocument();
+    const grupo = screen.getByRole('group', { name: 'Serviços' });
+    expect(within(grupo).getByRole('button', { name: 'Corte' })).toHaveAttribute('aria-pressed', 'false');
+    expect(grupo).toHaveTextContent('Sem serviço · 30 min');
   });
 
   it('com o serviço "Corte e barba" (60 min) ocupa 60 min', async () => {
@@ -818,12 +818,49 @@ describe('Agenda', () => {
     await abrirNovo();
     await userEvent.type(screen.getByLabelText('Cliente'), 'Jo');
     await userEvent.click(await screen.findByRole('button', { name: /João/ }));
-    await userEvent.selectOptions(screen.getByLabelText('Serviço'), 's2');
+    await userEvent.click(screen.getByRole('button', { name: 'Corte e barba' }));
     await salvar();
     expect(m.criarAgendamento).toHaveBeenCalledWith(
       {},
       expect.objectContaining({ servico_id: 's2', inicio: '2026-11-17T12:00:00.000Z', fim: '2026-11-17T13:00:00.000Z' }),
+      [expect.objectContaining({ id: 's2' })],
     );
+  });
+
+  it('marcar dois serviços soma a duração e o preço e manda os dois', async () => {
+    const corte = { ...CORTE, preco_centavos: 3500 };
+    const barba = { id: 's2', nome: 'Barba', duracao_min: 20, ativo: true, preco_centavos: 2000 };
+    m.listServicos.mockResolvedValue([corte, barba]);
+    renderComConfig(<Agenda />);
+    await abrirNovo();
+    await userEvent.type(screen.getByLabelText('Cliente'), 'Jo');
+    await userEvent.click(await screen.findByRole('button', { name: /João/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Barba' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Corte' }));
+    expect(screen.getByRole('group', { name: 'Serviços' })).toHaveTextContent(/50 min · R\$\s55,00/);
+    await salvar();
+    expect(m.criarAgendamento).toHaveBeenCalledWith({}, expect.objectContaining({ servico_id: 's2', fim: '2026-11-17T12:50:00.000Z' }), [barba, corte]);
+  });
+
+  it('Faltou mostra o aviso e Desfazer volta à situação de antes', async () => {
+    renderComConfig(<Agenda />);
+    await userEvent.click(await screen.findByRole('button', { name: /10:00 João/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Faltou' }));
+    expect(await screen.findByText('João: faltou')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Desfazer' }));
+    expect(m.mudarStatus).toHaveBeenLastCalledWith({}, 'a1', 'marcado');
+    expect(screen.queryByText('João: faltou')).not.toBeInTheDocument();
+  });
+
+  it('Desfazer cancelamento avisa quando outro cliente já pegou o horário', async () => {
+    renderComConfig(<Agenda />);
+    await userEvent.click(await screen.findByRole('button', { name: /10:00 João/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar agendamento' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Sim, cancelar' }));
+    m.mudarStatus.mockRejectedValue(new ConflitoDeHorarioError());
+    await userEvent.click(await screen.findByRole('button', { name: 'Desfazer cancelamento' }));
+    expect(m.mudarStatus).toHaveBeenLastCalledWith({}, 'a1', 'marcado');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Esse horário já foi ocupado por outro cliente.');
   });
 
   it('agendamento feito pelo link mostra a etiqueta "pelo link"', async () => {
@@ -1180,7 +1217,7 @@ describe('Agenda: caneta, linha do agora e animações', () => {
     const joao = (await screen.findByRole('button', { name: /^10:00 João/ })).closest('li')!;
     const agora = screen.getByText('Agora, 10:12').closest('li')!;
     expect(joao.nextElementSibling).toBe(agora);
-    expect(within(agora.nextElementSibling as HTMLElement).getByRole('button')).toHaveAccessibleName('Marcar ter 17/11 às 10:30');
+    expect(within(agora.nextElementSibling as HTMLElement).getAllByRole('button')[0]).toHaveAccessibleName('Marcar ter 17/11 às 10:30');
     fireEvent.click(screen.getByRole('button', { name: /^quarta, 18 de novembro/ }));
     expect(screen.queryByText(/^Agora, /)).toBeNull();
   });

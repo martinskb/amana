@@ -8,7 +8,7 @@ import { livresPara, nomeDaPessoa, nomeNaMensagem, variasPessoas } from '../lib/
 import { abreviaDia, dataLocal, horaLocal } from '../lib/slots';
 import { waLink } from '../lib/whatsapp';
 import { formatarPreco } from '../lib/preco';
-import { nomesServicos, totalServicos } from '../lib/servicosDoAgendamento';
+import { idsServicos, nomesServicos, totalServicos } from '../lib/servicosDoAgendamento';
 import type { Agendamento, AgendamentoCompleto, Pessoa, Status } from '../types';
 import { useConfig } from './contexto';
 import { IconeCheck, IconeDireita, IconeFaltou, IconeLapis, IconeWhatsApp, IconeX } from './icones';
@@ -28,7 +28,8 @@ interface Props {
   /** Quantos serviços ativos o negócio tem (sem nenhum, todo mundo faz tudo). */
   servicosAtivos?: number;
   onEditar: () => void;
-  onMudou: () => void;
+  /** `desfazer`: a situação de antes, quando dá para voltar atrás pela agenda. */
+  onMudou: (desfazer?: { id: string; status: Status; texto: string }) => void;
   onFechar: () => void;
 }
 
@@ -69,9 +70,19 @@ export default function DetalhesAgendamento({ agendamento: a, agendamentos = [],
         setCancelado(true); // fica aberto para o dono avisar o cliente
         return;
       }
-      onMudou();
+      onMudou({ id: a.id, status: a.status, texto: `${a.cliente.nome}: ${NOMES[status].toLowerCase()}` });
     } catch {
       setErro('Não foi possível atualizar. Confira a internet e tente de novo.');
+    }
+  }
+
+  async function desfazerCancelamento() {
+    setErro(null);
+    try {
+      await mudarStatus(supabase, a.id, a.status);
+      onMudou();
+    } catch (e) {
+      setErro(e instanceof ConflitoDeHorarioError ? 'Esse horário já foi ocupado por outro cliente.' : 'Não foi possível atualizar. Confira a internet e tente de novo.');
     }
   }
 
@@ -86,7 +97,7 @@ export default function DetalhesAgendamento({ agendamento: a, agendamentos = [],
             <IconeWhatsApp /> Abrir WhatsApp
           </a>
         )}
-        <button type="button" className="texto fechar-texto" onClick={onMudou}>
+        <button type="button" className="texto fechar-texto" onClick={() => onMudou()}>
           Fechar
         </button>
       </div>
@@ -104,7 +115,11 @@ export default function DetalhesAgendamento({ agendamento: a, agendamentos = [],
             <IconeWhatsApp /> Avisar no WhatsApp
           </a>
         )}
-        <button type="button" className="texto fechar-texto" onClick={onMudou}>
+        {erro && <p role="alert">{erro}</p>}
+        <button type="button" className="acao-linha" onClick={() => void desfazerCancelamento()}>
+          Desfazer cancelamento
+        </button>
+        <button type="button" className="texto fechar-texto" onClick={() => onMudou()}>
           Fechar
         </button>
       </div>
@@ -114,7 +129,7 @@ export default function DetalhesAgendamento({ agendamento: a, agendamentos = [],
   const atual = pessoas.find((p) => p.id === a.pessoa_id);
   // para quem dá para passar: faz o serviço e está livre no horário
   const outras = varias
-    ? livresPara({ pessoas, servicoId: a.servico_id, servicosAtivos, inicio, fim: new Date(a.fim), agendamentos, ignorar: a.id }).filter(
+    ? livresPara({ pessoas, servicoIds: idsServicos(a), servicosAtivos, inicio, fim: new Date(a.fim), agendamentos, ignorar: a.id }).filter(
         (p) => p.id !== a.pessoa_id,
       )
     : [];

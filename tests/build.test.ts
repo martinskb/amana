@@ -59,8 +59,8 @@ describe('build de produção', { timeout: 120_000 }, () => {
 
   it('manifest usa as cores do tema escuro', () => {
     const manifest = JSON.parse(readFileSync(join(saida, 'manifest.webmanifest'), 'utf8'));
-    expect(manifest.background_color).toBe('#121012');
-    expect(manifest.theme_color).toBe('#121012');
+    expect(manifest.background_color).toBe('#170f1a');
+    expect(manifest.theme_color).toBe('#170f1a');
   });
 
   it('manifest se chama Amana', () => {

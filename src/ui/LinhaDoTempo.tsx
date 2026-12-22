@@ -8,7 +8,7 @@ import { useConfig } from './contexto';
 import { nomesServicos } from '../lib/servicosDoAgendamento';
 import LinhaAgora, { noExpediente, posicaoDoAgora, useAgora } from './LinhaAgora';
 import { IconeMais } from './icones';
-import type { Item, ItemSemana } from './semana';
+import { juntarLivres, type Item, type ItemSemana } from './semana';
 
 export type ItemLinha = Item | ItemSemana;
 
@@ -54,10 +54,43 @@ export default function LinhaDoTempo({ data, itens, modo, novos, chegaram, selec
   const instante = useAgora(true);
   const ehHoje = dataLocal(instante, config.fuso) === data;
   const agora = Date.now();
+  const juntos = modo === 'dia' ? juntarLivres(itens, config.passo_min) : itens.map((i) => [i]);
   // a linha do agora: só hoje, dentro do expediente, antes do primeiro item que ainda não começou
   const horaAgora = horaLocal(instante, config.fuso);
-  const posAgora = ehHoje && noExpediente(config, data, horaAgora) ? posicaoDoAgora(itens.map(horaDoItem), horaAgora) : -1;
+  const posAgora = ehHoje && noExpediente(config, data, horaAgora) ? posicaoDoAgora(juntos.map((g) => horaDoItem(g[0])), horaAgora) : -1;
   const dia = `${abreviaDia(data)} ${ddmm(data)}`;
+
+  // o próximo cliente de hoje leva o amarelo do agora
+  const proximo = ehHoje
+    ? itens.find((i) => i.tipo === 'agendamento' && (i.agendamento.status === 'marcado' || i.agendamento.status === 'confirmado') && new Date(i.agendamento.inicio).getTime() > agora)
+    : undefined;
+
+  /** No dia, livres seguidos com as mesmas pessoas viram uma linha só, com um botão por horário. */
+  function livresJuntos(grupo: Extract<Item, { tipo: 'livre' }>[]): ReactNode {
+    const quem = etiquetas && grupo[0].pessoas ? grupo[0].pessoas.map((id) => etiquetas.get(id) ?? '') : [];
+    return (
+      <div className="lt-item lt-juntos">
+        <span className="lt-hora">{grupo[0].hora}</span>{' '}
+        <div className="lt-texto">
+          <span>{quem.length ? `livre · ${resumoNomes(quem)}` : 'livre'}</span>
+          <div className="lt-horas">
+            {grupo.map((l) => (
+              <button
+                key={l.hora}
+                type="button"
+                className={selecionado === `h:${data}:${l.hora}` ? 'selecionado' : undefined}
+                aria-current={selecionado === `h:${data}:${l.hora}` || undefined}
+                aria-label={`Marcar ${dia} às ${l.hora}`}
+                onClick={() => onItem(l)}
+              >
+                {l.hora}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   function linha(item: ItemLinha): { passado: boolean; no: ReactNode; chegou?: boolean } {
     if (item.tipo === 'agendamento') return agendamento(item.agendamento, item.hora);
@@ -106,8 +139,10 @@ export default function LinhaDoTempo({ data, itens, modo, novos, chegaram, selec
       no: (
         <button
           type="button"
-          className={`lt-item lt-ag ${a.status}${atual ? ' selecionado' : ''}${etiquetas ? ' com-pessoa' : ''}`}
+          className={`lt-item lt-ag ${a.status}${proximo?.tipo === 'agendamento' && proximo.agendamento.id === a.id ? ' proximo-cliente' : ''}${atual ? ' selecionado' : ''}${etiquetas ? ' com-pessoa' : ''}`}
           aria-current={atual || undefined}
+          // no dia, a altura segue a duração (30 min = a linha normal; de 2 h em diante não cresce mais)
+          style={modo === 'dia' ? { minHeight: Math.min(120, Math.round((new Date(a.fim).getTime() - new Date(a.inicio).getTime()) / 60_000)) * 2.1 } : undefined}
           onClick={() => onItem({ tipo: 'agendamento', hora, agendamento: a })}
         >
           <span className={`lt-ponto ${a.status}`} aria-hidden="true" />
@@ -139,7 +174,14 @@ export default function LinhaDoTempo({ data, itens, modo, novos, chegaram, selec
     };
   }
 
-  const linhas = itens.map((item, i) => {
+  const linhas = juntos.map((grupo, i) => {
+    const item = grupo[0];
+    if (grupo.length > 1)
+      return (
+        <li key={`livre-${horaDoItem(item)}`} style={{ '--i': Math.min(i, 8) } as CSSProperties}>
+          {livresJuntos(grupo as Extract<Item, { tipo: 'livre' }>[])}
+        </li>
+      );
     const { passado, no, chegou } = linha(item);
     // um horário pode ter fechados de mais de uma pessoa
     const chave = item.tipo === 'agendamento' ? item.agendamento.id : item.tipo === 'fechado' ? `fechado-${item.ajusteId}` : `${item.tipo}-${horaDoItem(item)}`;

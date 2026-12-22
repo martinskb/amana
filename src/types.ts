@@ -40,8 +40,8 @@ export interface Agendamento {
   /** Quem atende. */
   pessoa_id: string;
 }
-/** Um serviço de um agendamento marcado pelo link com vários serviços, com o preço da hora da marcação. */
-export interface ItemServico { ordem: number; preco_centavos: number | null; servico: Pick<Servico, 'nome'> | null }
+/** Um serviço de um agendamento, com o preço da hora da marcação. */
+export interface ItemServico { servico_id?: string; ordem: number; preco_centavos: number | null; servico: Pick<Servico, 'nome'> | null }
 /** Resposta de `horarios_servicos`: os horários de uma combinação de serviços (duração somada, só quem faz todos). */
 export interface CombinacaoPublica {
   ok: boolean;
@@ -55,7 +55,7 @@ export interface AgendamentoCompleto extends Agendamento {
   /** Sempre presente; `telefone` null quando o cliente não tem mais cadastro. */
   cliente: { nome: string; telefone: string | null };
   servico: Pick<Servico, 'nome'> | null;
-  /** Só nos marcados pelo link; vazio/ausente = vale `servico`. */
+  /** Vazio/ausente (marcado antes de haver vários serviços) = vale `servico`. */
   itens?: ItemServico[];
   criado_em: string;
 }
