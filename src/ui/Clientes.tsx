@@ -3,7 +3,7 @@ import { listAgendamentosDoCliente } from '../data/agendamentos';
 import { listClientes } from '../data/clientes';
 import { supabase } from '../data/supabase';
 import { dataLocal, horaLocal } from '../lib/slots';
-import { waLink } from '../lib/whatsapp';
+import { telefoneLegivel, waLink } from '../lib/whatsapp';
 import { nomesServicos } from '../lib/servicosDoAgendamento';
 import type { AgendamentoCompleto, Cliente, Status } from '../types';
 import { useConfig } from './contexto';
@@ -79,7 +79,7 @@ export default function Clientes() {
         {clientes?.map((c) => (
           <li key={c.id}>
             <button type="button" className="link" onClick={() => setAberto(c)}>
-              {c.nome} <span className="sutil">{c.telefone.slice(2)}</span>
+              {c.nome} <span className="sutil">{telefoneLegivel(c.telefone)}</span>
             </button>
           </li>
         ))}

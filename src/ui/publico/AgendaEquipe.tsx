@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import { getAgendaEquipe } from '../../data/equipe';
 import { SemConexaoError } from '../../data/erros';
-import { supabase } from '../../data/supabase';
+import { supabasePublico } from '../../data/supabasePublico';
 import { FUSO, horaLocal, nomeDiaExtenso } from '../../lib/slots';
 import { waLink } from '../../lib/whatsapp';
 import type { AgendaEquipe as Agenda, ClienteEquipe } from '../../types';
@@ -70,7 +70,7 @@ export default function AgendaEquipe({ codigo }: { codigo: string }) {
 
   const carregar = useCallback(async () => {
     try {
-      setAgenda(await getAgendaEquipe(supabase, codigo.trim()));
+      setAgenda(await getAgendaEquipe(supabasePublico, codigo.trim()));
       setFalha(null);
     } catch (e) {
       setFalha(e instanceof SemConexaoError ? 'conexao' : 'outra');

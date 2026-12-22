@@ -28,16 +28,16 @@ describe('dicas de primeiro uso', () => {
   });
 
   it('tocar na dica a dispensa e ela não volta ao reabrir', async () => {
-    const { unmount } = renderComConfig(<Dica id="x" ativa rotulo="faça isto">faça isto →</Dica>);
+    const { unmount } = renderComConfig(<Dica id="x" seta="cima" ativa rotulo="faça isto">faça isto →</Dica>);
     await userEvent.click(screen.getByRole('button', { name: 'Dica: faça isto. Toque para dispensar.' }));
     expect(screen.queryByRole('button', { name: /Dica/ })).toBeNull();
     unmount();
-    renderComConfig(<Dica id="x" ativa rotulo="faça isto">faça isto →</Dica>);
+    renderComConfig(<Dica id="x" seta="cima" ativa rotulo="faça isto">faça isto →</Dica>);
     expect(screen.queryByRole('button', { name: /Dica/ })).toBeNull();
   });
 
   it('passo feito (ativa falso) não mostra a dica, e outra dica não é dispensada junto', async () => {
-    renderComConfig(<><Dica id="a" ativa={false} rotulo="a">a</Dica><Dica id="b" ativa rotulo="b">b</Dica></>);
+    renderComConfig(<><Dica id="a" seta="cima" ativa={false} rotulo="a">a</Dica><Dica id="b" seta="cima" ativa rotulo="b">b</Dica></>);
     expect(screen.queryByRole('button', { name: /Dica: a\./ })).toBeNull();
     expect(screen.getByRole('button', { name: /Dica: b\./ })).toBeInTheDocument();
   });

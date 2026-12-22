@@ -200,8 +200,8 @@ export default function Configuracoes() {
                   onAbrir={() => setAberto({ tipo: 'negocio', campo: 'whatsapp' })}
                 />
               </ul>
-              <Dica id="whatsapp-negocio" ativa={!config.telefone_negocio} rotulo="ponha o WhatsApp do negócio" className="direita">
-                ↑ ponha o seu WhatsApp
+              <Dica id="whatsapp-negocio" ativa={!config.telefone_negocio} rotulo="ponha o WhatsApp do negócio" seta="cima" className="direita">
+                ponha o seu WhatsApp
               </Dica>
             </Capitulo>
 
@@ -236,8 +236,8 @@ export default function Configuracoes() {
                   </button>
                 ))}
               </div>
-              <Dica id="expediente" ativa={Object.values(config.expediente).every((d) => d.length === 0)} rotulo="toque num dia e ponha o horário em que você atende" className="direita">
-                ↑ toque num dia e ponha o horário
+              <Dica id="expediente" ativa={Object.values(config.expediente).every((d) => d.length === 0)} rotulo="toque num dia e ponha o horário em que você atende" seta="cima" className="direita">
+                toque num dia e ponha o horário
               </Dica>
               <ul className="linhas-ajuste">
                 {resumoExpediente(config.expediente).map((g) => (
@@ -283,15 +283,15 @@ export default function Configuracoes() {
                   />
                 ))}
               </ul>
-              <Dica id="preco" ativa={servicos.some((s) => s.ativo && s.preco_centavos == null)} rotulo="toque num serviço para pôr o preço" className="direita">
-                ↑ toque no serviço e ponha o preço
+              <Dica id="preco" ativa={servicos.some((s) => s.ativo && s.preco_centavos == null)} rotulo="toque num serviço para pôr o preço" seta="cima" className="direita">
+                toque no serviço e ponha o preço
               </Dica>
               <div className="linha-dica">
                 <button type="button" className="texto" onClick={() => setAberto({ tipo: 'servico' })}>
                   + novo serviço
                 </button>
-                <Dica id="servico" ativa={servicosCarregados && servicos.length === 0} rotulo="cadastre seu primeiro serviço">
-                  ← cadastre o primeiro serviço
+                <Dica id="servico" ativa={servicosCarregados && servicos.length === 0} rotulo="cadastre seu primeiro serviço" seta="esquerda">
+                  cadastre o primeiro
                 </Dica>
               </div>
               {erroServicos && <p role="alert">{erroServicos}</p>}
@@ -321,8 +321,8 @@ export default function Configuracoes() {
                 <button type="button" className="texto" onClick={() => setAberto({ tipo: 'pessoa' })}>
                   + adicionar pessoa
                 </button>
-                <Dica id="pessoa" ativa={pessoasAtivas.length <= 1} rotulo="adicione quem atende com você">
-                  ← quem mais atende com você?
+                <Dica id="pessoa" ativa={pessoasAtivas.length <= 1} rotulo="adicione quem atende com você" seta="esquerda">
+                  tem equipe?
                 </Dica>
               </div>
             </Capitulo>

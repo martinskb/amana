@@ -7,10 +7,10 @@ import type { HorariosPublicos } from '../../src/types';
 import type { AuthFalso } from '../helpers/auth';
 
 const m = vi.hoisted(() => ({ auth: {} as AuthFalso, getHorariosPublicos: vi.fn(), getHorariosServicos: vi.fn(), agendarPublico: vi.fn() }));
-vi.mock('../../src/data/supabase', async () => {
+vi.mock('../../src/data/supabasePublico', async () => {
   const { criarAuthFalso } = await import('../helpers/auth');
   criarAuthFalso(m.auth);
-  return { supabase: { auth: m.auth }, configurado: true };
+  return { supabasePublico: {} };
 });
 vi.mock('../../src/data/publico', () => ({
   getHorariosPublicos: m.getHorariosPublicos,
@@ -158,8 +158,9 @@ describe('página pública de agendamento', () => {
     await escolher9hDeQuarta();
     await preencher('Ana', '11987654321');
     await confirmar();
-    expect(screen.getByRole('button', { name: 'Confirmar horário' })).toBeDisabled();
-    await confirmar();
+    const enviando = screen.getByRole('button', { name: 'Marcando…' });
+    expect(enviando).toBeDisabled();
+    await userEvent.click(enviando);
     terminar({ ok: true, inicio: '2026-11-18T12:00:00Z' });
     expect(await screen.findByText(/Pronto, Ana!/)).toBeInTheDocument();
     expect(m.agendarPublico).toHaveBeenCalledTimes(1);

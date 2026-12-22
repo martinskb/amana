@@ -33,8 +33,8 @@ export default function Login({ nome }: { nome: string }) {
 
   return (
     <main className="login">
-      <Chuva altura={420} />
-      <MarcaAmana tamanho={22} />
+      <Chuva altura={420} gotas={16} />
+      <MarcaAmana tamanho={30} cai />
       <h1>{nome}</h1>
       <p className="frase-mao">chega de "tem horário?"</p>
       <p className="sutil subtitulo">Entre para ver sua agenda</p>
@@ -62,7 +62,7 @@ export default function Login({ nome }: { nome: string }) {
           />
         </label>
         <button type="submit" className="primario" disabled={ocupado}>
-          Entrar
+          {ocupado ? 'Entrando…' : 'Entrar'}
         </button>
       </form>
       {erro && <p role="alert">{erro}</p>}

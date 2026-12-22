@@ -14,6 +14,7 @@
 //
 // uso: node scripts/prints/servidor-falso.cjs   (PORTA_FALSO, padrão 5198)
 // GET /__modo?servicos=0 tira os serviços (página do cliente sem serviço); ?servicos=1 devolve.
+// GET /__modo?agenda=0 esvazia a agenda (conta nova, com as dicas); ?agenda=1 devolve.
 // GET /__modo?pessoas=1|3|20: uma pessoa sem nome (como depois da 0006); três (Ana, uma sem nome e
 // João, cada uma com seus serviços); ou vinte, para ver o filtro rolar.
 const http = require('http');
@@ -101,6 +102,7 @@ const PESSOAS = {
   })),
 };
 let pessoas = PESSOAS[1];
+let semAgenda = false;
 const ativas = () => pessoas.filter((x) => x.ativo);
 // os agendamentos se espalham entre as ativas, pela posição
 const comPessoa = (lista) => lista.map((a, i) => ({ ...a, pessoa_id: ativas()[i % ativas().length].id }));
@@ -174,6 +176,7 @@ http.createServer((q, r) => {
     if (p === '/__modo') {
       if (u.searchParams.has('servicos')) servicos = u.searchParams.get('servicos') === '0' ? [] : todosServicos;
       if (u.searchParams.has('pessoas')) pessoas = PESSOAS[u.searchParams.get('pessoas')] ?? PESSOAS[1];
+      if (u.searchParams.has('agenda')) semAgenda = u.searchParams.get('agenda') === '0';
       body = { servicos: servicos.length, pessoas: pessoas.length };
     } else if (p.startsWith('/auth/v1/user')) body = user;
     else if (p.endsWith('/rpc/horarios_publicos')) body = publico();
@@ -185,11 +188,12 @@ http.createServer((q, r) => {
         ? { ok: true, duracao_min: sel.reduce((t, x) => t + x.duracao_min, 0), horarios: livres, pessoas: [], com_escolha: false }
         : { ok: false };
     }
+    else if (p.endsWith('/rpc/agendar_publico')) body = { ok: true, inicio: JSON.parse(corpo || '{}').inicio, pessoa: null };
     else if (p.endsWith('/rpc/agenda_da_equipe')) body = agendaEquipe(JSON.parse(corpo || '{}').codigo);
     else if (p.endsWith('/configuracoes')) {
       if (q.method === 'PATCH' && corpo) Object.assign(config, JSON.parse(corpo));
       body = um ? config : [config];
-    } else if (p.endsWith('/agendamentos')) body = filtrar(comPessoa(agendamentos), u.searchParams);
+    } else if (p.endsWith('/agendamentos')) body = semAgenda ? [] : filtrar(comPessoa(agendamentos), u.searchParams);
     else if (p.endsWith('/pessoas')) body = pessoas.map(linhaPessoa);
     else if (p.endsWith('/servicos')) body = servicos;
     else if (p.endsWith('/clientes')) body = filtrar(clientes, u.searchParams);

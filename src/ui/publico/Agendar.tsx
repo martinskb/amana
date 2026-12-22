@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { agendarPublico, getHorariosPublicos, getHorariosServicos } from '../../data/publico';
-import { supabase } from '../../data/supabase';
+import { supabasePublico } from '../../data/supabasePublico';
 import { abreviaDia, dataLocal, diaDaSemana, FUSO, horaCurta, horaLocal } from '../../lib/slots';
 import { MSG_WHATSAPP_INVALIDO, normalizePhone, waLink } from '../../lib/whatsapp';
 import type { CombinacaoPublica, ErroPublico, HorariosPublicos, ServicoPublico } from '../../types';
@@ -69,7 +69,7 @@ export default function Agendar() {
   const carregar = useCallback(async () => {
     setFalhaCarga(false);
     try {
-      setDados(await getHorariosPublicos(supabase));
+      setDados(await getHorariosPublicos(supabasePublico));
     } catch {
       setFalhaCarga(true); // sem internet ou projeto pausado
     }
@@ -89,7 +89,7 @@ export default function Agendar() {
     if (servicoIds.length < 2) return;
     const chaveAtual = servicoIds.join(',');
     let atual = true;
-    getHorariosServicos(supabase, servicoIds).then(
+    getHorariosServicos(supabasePublico, servicoIds).then(
       (dados) => atual && setCombinacao({ chave: chaveAtual, dados }),
       () => atual && setCombinacao({ chave: chaveAtual, dados: null }),
     );
@@ -156,8 +156,8 @@ export default function Agendar() {
       // Sem preferência não manda a pessoa: o banco escolhe
       const enviarServicos = servicoIds.length > 1 ? servicoIds : (servicoIds[0] ?? null);
       const r = daPessoa
-        ? await agendarPublico(supabase, nomeLimpo, `+${tel}`, horario, enviarServicos, daPessoa.id)
-        : await agendarPublico(supabase, nomeLimpo, `+${tel}`, horario, enviarServicos);
+        ? await agendarPublico(supabasePublico, nomeLimpo, `+${tel}`, horario, enviarServicos, daPessoa.id)
+        : await agendarPublico(supabasePublico, nomeLimpo, `+${tel}`, horario, enviarServicos);
       if (r.ok) {
         setMarcado({ nome: nomeLimpo, inicio: r.inicio, servico: nomeEscolha || null, pessoa: r.pessoa ?? null });
       } else if (r.erro === 'link_fechado') {
@@ -192,7 +192,7 @@ export default function Agendar() {
   if (falhaCarga)
     return (
       <main className="publico">
-        <Chuva altura={220} />
+        <Chuva altura={220} gotas={14} />
         <p role="alert" className="cartao aviso-publico">
           Não foi possível carregar. Tente de novo em instantes.
         </p>
@@ -204,14 +204,14 @@ export default function Agendar() {
   if (!dados)
     return (
       <main className="publico">
-        <Chuva altura={220} />
+        <Chuva altura={220} gotas={14} />
         <Esqueleto />
       </main>
     );
 
   const titulo = (
     <>
-      <Chuva altura={260} />
+      <Chuva altura={260} gotas={14} />
       <h1>{dados.nome_negocio}</h1>
     </>
   );
@@ -229,6 +229,14 @@ export default function Agendar() {
         <main className="publico">
           {titulo}
           <div role="status" className="sucesso">
+            {/* a gota cai, bate e abre ondas; só então o ✓ se desenha */}
+            <span className="pouso" aria-hidden="true">
+              <svg className="gota-pouso" viewBox="0 0 20 26" width="20" height="26">
+                <path d="M10 1C10 1 2 12 2 17a8 8 0 0 0 16 0C18 12 10 1 10 1Z" />
+              </svg>
+              <span className="onda" />
+              <span className="onda" />
+            </span>
             <svg className="check" width="96" height="96" viewBox="0 0 96 96" aria-hidden="true">
               <circle className="check-circulo" cx="48" cy="48" r="44" />
               <path className="check-traco" d="M30 49l12 12 24-26" />
@@ -307,7 +315,7 @@ export default function Agendar() {
                 {calculando
                   ? 'Calculando horários…'
                   : combinada?.ok
-                    ? `${textoTotal ?? nomeEscolha} · ${duracaoEscolha} min`
+                    ? <span key={chave} className="valor-novo">{`${textoTotal ?? nomeEscolha} · ${duracaoEscolha} min`}</span>
                     : 'Nenhum horário cabe nessa combinação. Tire um serviço.'}
               </p>
             )}
@@ -499,7 +507,7 @@ export default function Agendar() {
               </ul>
             </details>
             <button type="submit" className="primario" disabled={enviando}>
-              Confirmar horário
+              {enviando ? 'Marcando…' : 'Confirmar horário'}
             </button>
           </form>
         )}

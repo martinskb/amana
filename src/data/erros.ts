@@ -26,6 +26,12 @@ interface Resposta<T> {
   status: number;
 }
 
+/** O que as páginas sem login usam do banco: só chamar funções (o cliente completo também serve). */
+export interface ClienteRpc {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  rpc(funcao: string, params?: Record<string, unknown>): PromiseLike<Resposta<any>>;
+}
+
 /** Traduz a resposta do supabase-js nos erros da aplicação e devolve os dados. */
 export async function executar<T>(consulta: PromiseLike<Resposta<T>>): Promise<T> {
   let r: Resposta<T>;

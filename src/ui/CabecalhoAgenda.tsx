@@ -4,14 +4,14 @@ import { saveConfig } from '../data/configuracoes';
 import { supabase } from '../data/supabase';
 import { linkAgendamento } from '../lib/link';
 import { useConfig } from './contexto';
-import Dica from './Dica';
+import Dica, { dispensarDica } from './Dica';
 import { IconeCopiar, IconeEngrenagem } from './icones';
 import MarcaAmana from './MarcaAmana';
 
 const AVISO_MS = 4000;
 
 /** Topo da agenda: logo à esquerda; à direita, a chave do link de agendamento, copiar o link e Ajustes. */
-export default function CabecalhoAgenda() {
+export default function CabecalhoAgenda({ linkUsado = false }: { linkUsado?: boolean }) {
   const { config, recarregar } = useConfig();
   const link = linkAgendamento();
   const semExpediente = Object.values(config.expediente).every((d) => d.length === 0);
@@ -20,6 +20,7 @@ export default function CabecalhoAgenda() {
   const [aviso, setAviso] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [copiado, setCopiado] = useState(false);
+  const [jaCopiou, setJaCopiou] = useState(false);
   const temporizadores = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   useEffect(() => setLigado(config.link_ativo), [config.link_ativo]);
@@ -55,6 +56,8 @@ export default function CabecalhoAgenda() {
     try {
       await navigator.clipboard.writeText(link);
       avisar('Link copiado!');
+      dispensarDica('copiar-link');
+      setJaCopiou(true);
       setCopiado(true);
       depois(2000, () => setCopiado(false));
     } catch {
@@ -85,12 +88,12 @@ export default function CabecalhoAgenda() {
           <IconeEngrenagem tamanho={18} />
         </Link>
       </div>
-      {/* conta zerada: primeiro Ajustes (horários e serviços); com o expediente pronto, copiar o link */}
-      <Dica id="comecar" ativa={semExpediente} rotulo="comece pelos Ajustes: cadastre seus horários e serviços">
-        ↑ comece pelos ajustes
+      {/* conta zerada: primeiro Ajustes (horários e serviços); com o expediente pronto, copiar o link (até alguém marcar por ele) */}
+      <Dica id="comecar" ativa={semExpediente} rotulo="comece pelos Ajustes: cadastre seus horários e serviços" seta="cima">
+        comece pelos ajustes
       </Dica>
-      <Dica id="copiar-link" ativa={!semExpediente} rotulo="copie o link e mande para seus clientes" className="sob-copiar">
-        ↑ copie o link e mande aos clientes
+      <Dica id="copiar-link" ativa={!semExpediente && !linkUsado && !jaCopiou} rotulo="copie o link e mande para seus clientes" seta="cima" className="sob-copiar">
+        copie e mande aos clientes
       </Dica>
       {aviso && (
         <p role="status" className="cab-aviso">

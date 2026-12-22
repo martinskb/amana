@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { abreviaDia, nomeDiaExtenso } from '../lib/slots';
 import { IconeDireita, IconeEsquerda } from './icones';
 
@@ -23,6 +24,8 @@ export default function FaixaSemana({ dias, selecionado, contagem, comNovo, onEs
         <IconeEsquerda tamanho={18} />
       </button>
       <div role="group" aria-label="Dias da semana" className="faixa-dias">
+        {/* uma pílula só, que viaja até o dia escolhido */}
+        {dias.includes(selecionado) && <span className="faixa-pilula" aria-hidden="true" style={{ '--d': dias.indexOf(selecionado) } as CSSProperties} />}
         {dias.map((d) => {
           const n = contagem[d] ?? 0;
           const novo = comNovo.has(d);

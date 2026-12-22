@@ -1,5 +1,6 @@
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { useSaida } from './animacao';
+import { usePuxarParaFechar } from './gestos';
 import { IconeX } from './icones';
 
 const SAIDA_MS = 200;
@@ -21,7 +22,7 @@ interface Props {
  * Painel de detalhes e ações.
  *
  * Sobreposto: folha que sobe de baixo no celular, caixa central a partir de 768px. Fecha com Esc,
- * tocando no fundo e com o Voltar do navegador (empurra uma entrada no histórico ao abrir e a consome
+ * tocando no fundo, puxando a alça para baixo e com o Voltar do navegador (empurra uma entrada no histórico ao abrir e a consome
  * ao fechar pelo botão). Prende o foco e trava a rolagem do fundo.
  *
  * Lateral: a mesma marcação como região comum ao lado da agenda, com "×" para fechar; Esc fecha só com
@@ -34,6 +35,7 @@ export default function Painel({ aberto, onFechar, rotulo, children, modo = 'sob
   const caixa = useRef<HTMLElement>(null);
   const fechar = useRef(onFechar);
   fechar.current = onFechar;
+  const puxar = usePuxarParaFechar(caixa, onFechar);
   const lateral = modo === 'lateral';
 
   // foco: entra no painel ao abrir e volta para quem abriu ao fechar (nos dois modos)
@@ -107,7 +109,9 @@ export default function Painel({ aberto, onFechar, rotulo, children, modo = 'sob
         className="painel"
         onKeyDown={teclado}
       >
-        <div className="alca" aria-hidden="true" />
+        <div className="alca-toque" aria-hidden="true" {...puxar}>
+          <div className="alca" />
+        </div>
         {lateral && (
           <button type="button" className="fechar-painel red" aria-label="Fechar painel" onClick={onFechar}>
             <IconeX tamanho={16} />

@@ -1,9 +1,9 @@
 import type { AgendaEquipe } from '../types';
-import { executar } from './erros';
+import { executar, type ClienteRpc } from './erros';
 import type { SupabaseClient } from './supabase';
 
 /** O que a página do link da equipe vê: os clientes de hoje e amanhã da pessoa dona do código. */
-export async function getAgendaEquipe(db: SupabaseClient, codigo: string): Promise<AgendaEquipe> {
+export async function getAgendaEquipe(db: ClienteRpc, codigo: string): Promise<AgendaEquipe> {
   return executar(db.rpc('agenda_da_equipe', { codigo: codigo.trim() }));
 }
 

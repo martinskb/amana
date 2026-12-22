@@ -7,10 +7,10 @@ import type { AgendaEquipe as Agenda } from '../../src/types';
 import type { AuthFalso } from '../helpers/auth';
 
 const m = vi.hoisted(() => ({ auth: {} as AuthFalso, getAgendaEquipe: vi.fn() }));
-vi.mock('../../src/data/supabase', async () => {
+vi.mock('../../src/data/supabasePublico', async () => {
   const { criarAuthFalso } = await import('../helpers/auth');
   criarAuthFalso(m.auth);
-  return { supabase: { auth: m.auth }, configurado: true };
+  return { supabasePublico: {} };
 });
 vi.mock('../../src/data/equipe', () => ({ getAgendaEquipe: m.getAgendaEquipe }));
 
