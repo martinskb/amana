@@ -73,7 +73,9 @@ input[type='checkbox'] { min-height: 0; accent-color: var(--marca); }
   box-shadow: 0 -20px 50px rgba(0, 0, 0, 0.45);
   animation: sobe var(--medio) var(--curva);
 }
-.painel-camada .alca { width: 40px; height: 5px; border-radius: 9px; background: var(--borda-i); margin: 0 auto 12px; }
+/* a alça inteira da largura recebe o dedo; puxar para baixo fecha */
+.alca-toque { margin: -10px -18px 0; padding: 10px 0 12px; touch-action: none; cursor: grab; }
+.painel-camada .alca { width: 40px; height: 5px; border-radius: 9px; background: var(--borda-i); margin: 0 auto; }
 .painel-camada.saindo .fundo-escuro { animation: some 200ms var(--curva) forwards; }
 .painel-camada.saindo .painel { animation: desce 200ms var(--curva) forwards; }
 @keyframes aparece { from { opacity: 0; } }
@@ -90,7 +92,7 @@ input[type='checkbox'] { min-height: 0; accent-color: var(--marca); }
     animation-name: amplia;
   }
   .painel-camada.saindo .painel { animation-name: reduz; }
-  .painel-camada .alca { display: none; }
+  .painel-camada .alca-toque { display: none; }
 }
 .painel-conteudo h3 { font-size: 24px; }
 .acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0; }
@@ -126,6 +128,8 @@ input[type='checkbox'] { min-height: 0; accent-color: var(--marca); }
 .cascata .linha-tempo > li { animation: cascata 260ms var(--curva) both; animation-delay: calc(var(--i, 0) * 30ms); }
 @keyframes cascata { from { opacity: 0; transform: translateY(6px); } }
 
+/* o dedo para o lado vira o dia (gestos.ts); para cima e para baixo rola a página */
+.dias-grade { touch-action: pan-y; }
 .lista { list-style: none; padding: 0; }
 .lista li { display: flex; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--borda); }
 .lista button.link { width: 100%; justify-content: flex-start; border: 0; background: none; padding: 4px 0; }
@@ -227,12 +231,12 @@ input[type='checkbox'].chave:disabled { opacity: 0.55; }
 .privacidade[open] summary::before { transform: rotate(90deg); }
 .privacidade ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; line-height: 1.45; }
 .privacidade a { color: var(--marca); }
-.publico .sucesso { text-align: center; padding-top: 6vh; }
-.publico .sucesso h2 { font-family: var(--fonte-mao); font-weight: 700; font-size: 44px; line-height: 1.1; color: var(--titulo); margin: 22px 0 10px; animation: cascata 400ms var(--curva) 650ms both; }
-.resumo-sucesso { display: inline-block; background: var(--sup); border: 1px solid var(--borda); border-radius: var(--raio-cartao); padding: 12px 18px; font-weight: 500; animation: cascata 400ms var(--curva) 750ms both; }
+.publico .sucesso { position: relative; text-align: center; padding-top: 6vh; }
+.publico .sucesso h2 { font-family: var(--fonte-mao); font-weight: 700; font-size: 44px; line-height: 1.1; color: var(--titulo); margin: 22px 0 10px; animation: escreve-linha 600ms var(--curva) 1000ms both; }
+.resumo-sucesso { display: inline-block; background: var(--sup); border: 1px solid var(--borda); border-radius: var(--raio-cartao); padding: 12px 18px; font-weight: 500; animation: cascata 400ms var(--curva) 1450ms both; }
 .publico .sucesso .botao { margin-top: 18px; }
-.check-circulo { fill: rgba(124, 197, 154, 0.12); stroke: var(--sucesso); stroke-width: 3; stroke-dasharray: 277; stroke-dashoffset: 277; animation: desenha 450ms var(--curva) forwards; }
-.check-traco { fill: none; stroke: var(--sucesso); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 60; stroke-dashoffset: 60; animation: desenha 300ms var(--curva) 400ms forwards; }
+.check-circulo { fill: rgba(124, 197, 154, 0.12); stroke: var(--sucesso); stroke-width: 3; stroke-dasharray: 277; stroke-dashoffset: 277; animation: desenha 450ms var(--curva) 380ms forwards; }
+.check-traco { fill: none; stroke: var(--sucesso); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 60; stroke-dashoffset: 60; animation: desenha 300ms var(--curva) 760ms forwards; }
 @keyframes desenha { to { stroke-dashoffset: 0; } }
 @media (min-width: 768px) {
   .dias-faixa .seta { display: inline-flex; }
@@ -269,13 +273,16 @@ p[role='alert'] { animation: treme 300ms var(--curva); }
   .esqueleto-gota:nth-child(odd) { top: 70px; }
   /* caneta e agora: já aparecem desenhados; a chuva fica parada */
   .circulado path, .nota-mao, .salvo-mao, .linha-tempo > li.lt-agora, .chuva::before { animation: none !important; }
-  .circulado path { stroke-dashoffset: 0; }
+  .circulado path, .seta-mao path { stroke-dashoffset: 0; }
+  .gota-chuva, .pouso { display: none; }
+  .marca-amana.cai svg, .marca-amana.cai::after, .seta-mao, .seta-mao path, .publico .capitulo::after { animation: none !important; }
+  .troca-titulo, .valor-novo { animation-name: aparece !important; }
   button:not(:disabled):active, a.botao:active { transform: none; }
 }
 
 /* ===== Ajustes: volta ===== */
 .voltar { display: inline-flex; align-items: center; gap: 6px; margin: 16px 0 4px; color: var(--sutil); font-weight: 500; text-decoration: none; min-height: 44px; }
-.voltar:hover { color: var(--titulo); }
+@media (hover: hover) { .voltar:hover { color: var(--titulo); } }
 
 /* ===== Contêiner das telas do dono (sem navegação) ===== */
 .conteudo { max-width: 760px; margin: 0 auto; }
@@ -298,7 +305,7 @@ a.botao.redondo { width: 44px; padding: 0; flex: none; }
 
 /* ===== Painel lateral (tela larga) ===== */
 .painel-camada.lateral { position: static; inset: auto; z-index: auto; }
-.painel-camada.lateral .fundo-escuro, .painel-camada.lateral .alca { display: none; }
+.painel-camada.lateral .fundo-escuro, .painel-camada.lateral .alca-toque { display: none; }
 .painel-camada.lateral .painel {
   position: relative; inset: auto; transform: none; width: auto; max-height: none; margin: 0;
   border: 1px solid var(--borda); border-radius: var(--raio-cartao); padding: 18px; box-shadow: none;
@@ -348,7 +355,7 @@ a.botao.redondo { width: 44px; padding: 0; flex: none; }
 .agenda-layout { position: relative; }
 .mao { font-family: var(--fonte-mao); font-weight: 700; color: var(--marca); line-height: 1.1; margin: 0; transform: rotate(-3deg); }
 button.texto { min-width: 44px; min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--marca); font-weight: 600; }
-button.texto:hover { color: var(--titulo); }
+@media (hover: hover) { button.texto:hover { color: var(--titulo); } }
 .capitulo { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--sutil); font-weight: 600; }
 .capitulo::after { content: ''; flex: 1; height: 1px; background: var(--borda); }
 
@@ -356,7 +363,7 @@ button.texto:hover { color: var(--titulo); }
 .cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: calc(14px + env(safe-area-inset-top)) 0 4px; }
 .cab-icones { display: flex; gap: 6px; }
 .icone-redondo { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; border: 1px solid var(--borda-i); background: transparent; color: var(--sutil); display: inline-flex; align-items: center; justify-content: center; }
-.icone-redondo:hover { color: var(--titulo); }
+@media (hover: hover) { .icone-redondo:hover { color: var(--titulo); } }
 .icone-redondo.feito { color: var(--sucesso); border-color: var(--sucesso); }
 .ponto { width: 10px; height: 10px; border-radius: 50%; background: var(--sucesso); box-shadow: 0 0 0 3px rgba(124, 197, 154, 0.2); transition: background-color var(--rapido) var(--curva), box-shadow var(--rapido) var(--curva); }
 .icone-redondo.fechado .ponto { background: #7b737b; box-shadow: none; }
@@ -371,10 +378,13 @@ button.texto:hover { color: var(--titulo); }
 .titulo-dia h1 { margin: 2px 0 0; font-family: var(--fonte-titulo); font-weight: 800; letter-spacing: -0.04em; line-height: 1; font-size: 46px; color: var(--titulo); }
 .titulo-dia h1.semana { font-size: 34px; }
 .titulo-dia .atualizando { font-size: 13px; }
-.alterna { display: inline-flex; flex: none; border: 1px solid var(--borda); border-radius: var(--raio-pilula); padding: 2px; }
+.alterna { position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; flex: none; border: 1px solid var(--borda); border-radius: var(--raio-pilula); padding: 2px; }
 .alterna button { position: relative; min-width: 44px; min-height: 30px; padding: 0 12px; border: 0; background: transparent; color: var(--sutil); font-size: 13px; font-weight: 500; }
 .alterna button::after { content: ''; position: absolute; inset: -8px 0; } /* toque de 46px sem crescer o desenho */
-.alterna button[aria-pressed='true'] { background: var(--sup2); color: var(--texto); }
+.alterna button[aria-pressed='true'] { color: var(--texto); }
+/* a pílula de fundo escorrega entre "dia" e "semana" */
+.alterna::before { content: ''; position: absolute; top: 2px; bottom: 2px; left: 2px; width: calc(50% - 2px); border-radius: var(--raio-pilula); background: var(--sup2); transition: transform var(--medio) var(--curva); }
+.alterna:has(button:last-child[aria-pressed='true'])::before { transform: translateX(100%); }
 /* filtro por pessoa: uma faixa só que rola para o lado (até 20 pessoas), sem alargar a página */
 .filtro-pessoas { display: flex; gap: 6px; margin: 12px -16px 0; padding: 4px 16px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
 .filtro-pessoas::-webkit-scrollbar { display: none; }
@@ -390,10 +400,11 @@ button.texto:hover { color: var(--titulo); }
 /* as setas ocupam o espaço da margem da tela: 44px de toque sem apertar os dias */
 .faixa-semana { display: flex; align-items: stretch; gap: 2px; margin: 14px -16px 8px; }
 .faixa-seta { flex: none; width: 44px; min-height: 56px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--sutil); }
-.faixa-dias { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
-.faixa-dia { flex-direction: column; justify-content: flex-start; gap: 1px; min-height: 56px; padding: 7px 0 0; border: 0; border-radius: 12px; background: transparent; color: var(--sutil); font-size: 11px; font-weight: 500; }
-.faixa-dia .fd-num { font-size: 17px; font-weight: 600; line-height: 1.15; color: var(--texto); font-variant-numeric: tabular-nums; }
-.faixa-dia[aria-pressed='true'] { background: var(--marca); color: var(--marca-txt); }
+.faixa-dias { position: relative; flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.faixa-pilula { position: absolute; top: 0; bottom: 0; left: 0; width: calc((100% - 12px) / 7); border-radius: 12px; background: var(--marca); transform: translateX(calc(var(--d) * (100% + 2px))); transition: transform var(--medio) var(--curva); }
+.faixa-dia { position: relative; flex-direction: column; justify-content: flex-start; gap: 1px; min-height: 56px; padding: 7px 0 0; border: 0; border-radius: 12px; background: transparent; color: var(--sutil); font-size: 11px; font-weight: 500; }
+.faixa-dia .fd-num { font-size: 17px; font-weight: 600; line-height: 1.15; color: var(--texto); font-variant-numeric: tabular-nums; transition: color var(--rapido) var(--curva); }
+.faixa-dia[aria-pressed='true'] { color: var(--marca-txt); }
 .faixa-dia[aria-pressed='true'] .fd-num { color: var(--marca-txt); }
 .fd-marca { display: block; margin-top: 2px; background: var(--marca); }
 .fd-marca.bolinha { width: 4px; height: 4px; border-radius: 50%; }
@@ -416,7 +427,7 @@ button.texto:hover { color: var(--titulo); }
 .lt-item.selecionado { outline: 2px solid var(--marca); outline-offset: -2px; border-radius: 10px; }
 .lt-hora { grid-column: 1; padding: 12px 10px 0 0; text-align: right; font-size: 14px; color: var(--sutil); font-variant-numeric: tabular-nums; }
 .lt-corpo, .lt-texto { grid-column: 2; min-width: 0; padding: 10px 0 12px 16px; border-bottom: 1px solid #241f24; }
-.lt-ponto { position: absolute; left: 55px; top: 16px; width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--sutil); background: var(--fundo); }
+.lt-ponto { position: absolute; left: 55px; top: 16px; width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--sutil); background: var(--fundo); transition: background-color var(--medio) var(--curva), border-color var(--medio) var(--curva); }
 .lt-ponto.confirmado, .lt-ponto.concluido { border-color: var(--sucesso); background: var(--sucesso); }
 .lt-ponto.marcado { border-color: var(--marca); }
 .lt-cima { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; }
@@ -429,7 +440,7 @@ button.texto:hover { color: var(--titulo); }
 .lt-pessoa { position: absolute; right: 0; top: 12px; max-width: 88px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--sutil); }
 .lt-livre .lt-texto { display: flex; align-items: center; gap: 4px; padding: 12px 0 12px 16px; border-bottom-style: dashed; border-bottom-color: #3a333a; font-size: 13px; color: var(--sutil); }
 .lt-livre .lt-texto svg { color: var(--marca); }
-.lt-livre:hover .lt-texto, .lt-fechado:hover .lt-texto { color: var(--texto); }
+@media (hover: hover) { .lt-livre:hover .lt-texto, .lt-fechado:hover .lt-texto { color: var(--texto); } }
 .lt-fechado .lt-texto { font-size: 13px; color: var(--sutil); }
 /* semana: os 7 dias empilhados, cada um com seu título de capítulo e a linha do tempo compacta */
 .dias-grade.semana .dia h3 { display: flex; align-items: center; gap: 10px; margin: 18px 0 2px; font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--sutil); font-weight: 600; }
@@ -463,7 +474,7 @@ button.texto:hover { color: var(--titulo); }
 .fab[aria-expanded='true'] svg { transform: rotate(45deg); }
 .menu-mais { animation: menu-sobe 180ms var(--curva); transform-origin: bottom right; list-style: none; margin: 0; padding: 6px; display: grid; gap: 2px; border: 1px solid var(--borda); border-radius: var(--raio-cartao); background: var(--sup2); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); }
 .menu-mais button { width: 100%; justify-content: flex-start; border: 0; border-radius: 10px; background: transparent; }
-.menu-mais button:hover { background: var(--sup); }
+@media (hover: hover) { .menu-mais button:hover { background: var(--sup); } }
 
 @keyframes menu-sobe { from { opacity: 0; transform: translateY(6px) scale(0.96); } }
 
@@ -487,7 +498,8 @@ button.texto:hover { color: var(--titulo); }
 .linha-tempo > li.chegou { animation: chegou 300ms var(--curva) both; }
 @keyframes chegou { from { opacity: 0; transform: translateX(-16px); } }
 /* "N novos pelo link →" no topo do celular: leva ao primeiro deles */
-.nota-novos { display: flex; min-height: 32px; margin: -4px 0 -8px auto; padding: 0 6px; border: 0; background: none; }
+.nota-novos { position: relative; display: flex; min-height: 32px; margin: -4px 0 -8px auto; padding: 0 6px; border: 0; background: none; }
+.nota-novos::after { content: ''; position: absolute; inset: -6px 0; } /* toque de 44px sem crescer o desenho */
 .nota-novos .nota-mao { font-size: 22px; transform: rotate(-3deg); }
 .nota-novos .nota-mao.escrevendo { animation-name: escreve-novos; }
 @keyframes escreve-novos { from { opacity: 0; transform: rotate(-3deg) translateY(4px); } }
@@ -529,7 +541,7 @@ button.texto:hover { color: var(--titulo); }
   border: 0; border-radius: 0; background: none; color: var(--texto); font-weight: 500; text-decoration: none;
 }
 .acao-linha svg { color: var(--marca); flex: none; }
-.acao-linha:hover { color: var(--titulo); }
+@media (hover: hover) { .acao-linha:hover { color: var(--titulo); } }
 button.acao-linha.perigo { color: var(--perigo); border-bottom: 1px solid var(--borda); }
 button.acao-linha.perigo svg { color: var(--perigo); }
 .painel .confirmar-cancelar { margin-top: 12px; }
@@ -550,7 +562,7 @@ button.contorno { background: transparent; border-color: var(--marca); color: va
 .la-rotulo { position: relative; flex: none; display: inline-flex; align-items: center; gap: 10px; }
 .la-valor { flex: 1; min-width: 0; text-align: right; color: var(--sutil); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .la-corpo svg { flex: none; margin-left: -4px; color: var(--sutil); }
-button.la-corpo:hover .la-valor, button.la-corpo:hover svg { color: var(--titulo); }
+@media (hover: hover) { button.la-corpo:hover .la-valor, button.la-corpo:hover svg { color: var(--titulo); } }
 .chave-toque { display: flex; align-items: center; justify-content: center; min-width: 50px; min-height: 52px; margin: 0; cursor: pointer; }
 .cap-ajustes > button.texto { margin-top: 4px; }
 .cap-ajustes > .sair { color: var(--perigo); }
@@ -580,8 +592,8 @@ button.la-corpo:hover .la-valor, button.la-corpo:hover svg { color: var(--titulo
 /* Ajustes → Pessoas */
 .la-nota { flex: none; color: var(--sutil); font-size: 14px; }
 /* o aviso ("falta o preço") desce para uma segunda linha em vez de cortar a duração */
-.la-corpo:has(.la-nota) { flex-wrap: wrap; row-gap: 0; }
-.la-corpo:has(.la-nota) .la-nota { order: 9; flex-basis: 100%; margin-top: -10px; padding-bottom: 8px; }
+.la-corpo:has(.la-nota) { flex-wrap: wrap; align-content: center; row-gap: 0; padding: 6px 2px; }
+.la-corpo:has(.la-nota) .la-nota { order: 9; flex-basis: 100%; }
 .servicos-pessoa { border: 0; padding: 0; margin: 0 0 12px; }
 .servicos-pessoa legend { padding: 0; margin-bottom: 4px; color: var(--sutil); font-weight: 500; }
 .marca-servico { display: flex; align-items: center; gap: 12px; min-height: 44px; border-bottom: 1px solid var(--borda); }
@@ -623,6 +635,55 @@ button.la-corpo:hover .la-valor, button.la-corpo:hover svg { color: var(--titulo
 .dica .nota-mao { font-size: 22px; transform: rotate(-3deg); }
 .dica .nota-mao.escrevendo { animation-name: escreve-novos; }
 .dica.direita { margin-left: auto; }
-.cab > .dica { flex-basis: 100%; justify-content: flex-end; margin-top: -8px; }
-.linha-dica { display: flex; flex-wrap: wrap; align-items: center; }
-.cab > .dica.sob-copiar { margin-right: 52px; }
+.cab > .dica { flex-basis: 100%; justify-content: flex-end; margin: -8px 7px 0 0; }
+.linha-dica { display: flex; align-items: center; }
+.linha-dica > button { flex: none; }
+.cab > .dica.sob-copiar { margin-right: 57px; }
+
+/* ===== Chuva e caneta em movimento ===== */
+/* gota de verdade: cai no sentido dos riscos (15°) e some antes do fim */
+.gota-chuva { position: absolute; top: -50px; width: 1.5px; border-radius: 2px; background: linear-gradient(transparent, var(--marca)); animation: chuva-gota linear infinite; }
+@keyframes chuva-gota {
+  from { transform: rotate(15deg) translateY(0); opacity: 0; }
+  15% { opacity: 0.55; }
+  to { transform: rotate(15deg) translateY(var(--queda)); opacity: 0; }
+}
+/* login: a gota despenca, amassa ao bater no lugar do ponto e abre uma onda */
+.marca-amana.cai { position: relative; }
+.marca-amana.cai svg { transform-origin: 50% 100%; animation: gota-pousa 700ms 250ms both; }
+.marca-amana.cai::after { content: ''; position: absolute; right: -0.32em; bottom: -0.06em; width: 1em; height: 0.36em; border: 1.5px solid var(--marca); border-radius: 50%; opacity: 0; animation: onda 700ms ease-out 640ms; }
+@keyframes gota-pousa {
+  0% { transform: translateY(-160px) scaleY(1.3); opacity: 0; animation-timing-function: ease-in; }
+  20% { opacity: 1; }
+  56% { transform: none; animation-timing-function: ease-out; }
+  70% { transform: scale(1.3, 0.7); animation-timing-function: ease-in-out; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes onda { from { transform: scale(0.2); opacity: 0.9; } to { transform: scale(2.4); opacity: 0; } }
+/* horário marcado: a gota cai no centro do ✓ (96px) e abre duas ondas */
+.pouso { position: absolute; left: 50%; top: calc(6vh + 48px); width: 0; height: 0; }
+.gota-pouso { position: absolute; left: -10px; top: -26px; fill: var(--marca); animation: gota-some 420ms ease-in both; }
+@keyframes gota-some { from { transform: translateY(-260px) scaleY(1.3); opacity: 0; } 25% { opacity: 1; } 92% { transform: none; opacity: 1; } to { transform: scale(1.8, 0.2); opacity: 0; } }
+.onda { position: absolute; left: -60px; top: -60px; width: 120px; height: 120px; border: 2px solid var(--marca); border-radius: 50%; opacity: 0; animation: onda 900ms ease-out 380ms; }
+.onda + .onda { animation-delay: 540ms; }
+/* o nome é escrito da esquerda para a direita */
+@keyframes escreve-linha { from { clip-path: inset(-10% 100% -20% 0); } to { clip-path: inset(-10% -5% -20% 0); } }
+/* cada passo novo risca a própria régua, e a linha do serviço escolhido é passada a caneta */
+.publico .capitulo::after { transform-origin: left; animation: risca 500ms var(--curva) both; }
+@keyframes risca { from { transform: scaleX(0); } }
+.publico .servicos button { position: relative; }
+.publico .servicos button::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: var(--marca); transform: scaleX(0); transform-origin: right; transition: transform var(--medio) var(--curva); }
+.publico .servicos button[aria-pressed='true']::after { transform: none; transform-origin: left; }
+.valor-novo { display: inline-block; animation: valor-novo 250ms var(--curva); }
+@keyframes valor-novo { from { opacity: 0; transform: translateY(6px); } }
+.troca-titulo { animation: valor-novo 200ms var(--curva); }
+/* seta de caneta: a haste, depois a ponta, e três cutucões para o lado do botão */
+.seta-mao { flex: none; overflow: visible; margin: 0 2px; }
+.seta-mao path { fill: none; stroke: var(--marca); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: seta-traco 350ms var(--curva) 200ms both; }
+.seta-mao path + path { animation-duration: 200ms; animation-delay: 520ms; }
+@keyframes seta-traco { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.seta-mao.cima { animation: cutuca-cima 700ms ease-in-out 900ms 3; }
+.seta-mao.esquerda { animation: cutuca-esq 700ms ease-in-out 900ms 3; }
+@keyframes cutuca-cima { 50% { transform: translateY(-5px); } }
+@keyframes cutuca-esq { 50% { transform: translateX(-5px); } }
+.publico .sucesso + .botao { display: flex; width: fit-content; margin: 18px auto 0; }

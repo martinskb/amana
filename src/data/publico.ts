@@ -1,14 +1,13 @@
 import type { CombinacaoPublica, HorariosPublicos, ResultadoPublico } from '../types';
-import { executar } from './erros';
-import type { SupabaseClient } from './supabase';
+import { executar, type ClienteRpc } from './erros';
 
 /** O que a página /#/agendar vê: só horários livres e os dados públicos do negócio. */
-export async function getHorariosPublicos(db: SupabaseClient): Promise<HorariosPublicos> {
+export async function getHorariosPublicos(db: ClienteRpc): Promise<HorariosPublicos> {
   return executar(db.rpc('horarios_publicos'));
 }
 
 /** Horários de uma combinação de serviços: duração somada e só quem faz todos (precisa da migração 0011). */
-export async function getHorariosServicos(db: SupabaseClient, servicos: string[]): Promise<CombinacaoPublica> {
+export async function getHorariosServicos(db: ClienteRpc, servicos: string[]): Promise<CombinacaoPublica> {
   return executar(db.rpc('horarios_servicos', { servicos }));
 }
 
@@ -17,7 +16,7 @@ export async function getHorariosServicos(db: SupabaseClient, servicos: string[]
  * `pessoa` null: Sem preferência (o banco escolhe).
  */
 export async function agendarPublico(
-  db: SupabaseClient,
+  db: ClienteRpc,
   nome: string,
   telefone: string,
   inicio: string,

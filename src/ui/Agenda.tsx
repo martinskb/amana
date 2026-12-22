@@ -16,6 +16,7 @@ import Painel from './Painel';
 import { IconeFaltou, IconeMais, IconeX } from './icones';
 import ResumoLateral from './ResumoLateral';
 import { usePrefereMenosMovimento, useTelaLarga } from './animacao';
+import { useArrastarLado } from './gestos';
 import Esqueleto from './Esqueleto';
 import { agruparLivres, type Item } from './semana';
 import BotaoMais from './BotaoMais';
@@ -129,6 +130,8 @@ export default function Agenda() {
   }
   // as setas da faixa andam uma semana e mantêm o dia da semana escolhido (quinta → quinta)
   const andarSemana = (passo: -1 | 1) => irPara(somarDias(diaSelecionado, passo * 7));
+  // arrastar a lista para o lado passa o dia (ou a semana), como virar a folha
+  const arrastar = useArrastarLado((passo) => (modo === 'dia' ? irPara(somarDias(diaSelecionado, passo)) : andarSemana(passo)));
   function trocarModo(m: 'dia' | 'semana') {
     if (m === modo) return;
     setTransicao('modo');
@@ -520,7 +523,7 @@ export default function Agenda() {
       <AnuncioNovos novos={novos} chegaram={chegaramAgora} fuso={config.fuso} />
       <div className="agenda-layout">
         <div className="agenda-coluna" inert={modal} aria-hidden={modal || undefined}>
-          <CabecalhoAgenda />
+          <CabecalhoAgenda linkUsado={!agendamentos || agendamentos.some((a) => a.origem === 'link')} />
           {/* na tela larga, a lista do resumo faz esse papel */}
           {!larga && (
             <NotaNovosFora novos={novos} chegaram={chegaramAgora} de={segunda} ate={ate} fuso={config.fuso} onIr={escolherDia} />
@@ -538,7 +541,7 @@ export default function Agenda() {
               </div>
             </div>
             <div className="titulo-dia">
-              <h1 className={modo === 'semana' ? 'semana' : undefined}>
+              <h1 key={`${modo}-${modo === 'dia' ? diaSelecionado : segunda}`} className={`${modo === 'semana' ? 'semana' : ''}${menosMovimento || !transicao ? '' : ' troca-titulo'}`.trim() || undefined}>
                 {modo === 'dia' ? nomeDiaExtenso(diaSelecionado) : `${ddmm(segunda)} a ${ddmm(ate)}`}
               </h1>
               {!ehHoje && (
@@ -599,6 +602,7 @@ export default function Agenda() {
             <div
               key={`${modo}-${modo === 'dia' ? diaSelecionado : segunda}`}
               className={`dias-grade${modo === 'semana' ? ' semana' : ''}${classeTransicao}`}
+              {...arrastar}
             >
               {modo === 'dia'
                 ? dia()

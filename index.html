@@ -8,10 +8,19 @@
     <meta name="theme-color" content="#121012" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
+    <link rel="preload" href="/node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <title>Amana</title>
+    <style>
+      /* a primeira pintura não espera o JS: fundo escuro e a gota pulsando (o React troca tudo ao abrir) */
+      html { background: #121012; }
+      .abertura { display: grid; place-items: center; min-height: 80vh; min-height: 80dvh; }
+      .abertura svg { fill: #b272de; animation: abertura 900ms ease-in-out infinite alternate; }
+      @keyframes abertura { from { opacity: 0.35; transform: translateY(-6px); } }
+      @media (prefers-reduced-motion: reduce) { .abertura svg { animation: none; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="abertura" aria-hidden="true"><svg viewBox="0 0 20 26" width="30" height="39"><path d="M10 1C10 1 2 12 2 17a8 8 0 0 0 16 0C18 12 10 1 10 1Z" /></svg></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
