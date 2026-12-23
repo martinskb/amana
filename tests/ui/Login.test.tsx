@@ -3,13 +3,12 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SemAcessoError, SemConexaoError } from '../../src/data/erros';
 import { CONFIG_TESTE } from '../helpers/config';
-import { gravar, ler } from '../../src/lib/cache';
+import { gravar } from '../../src/lib/cache';
 import { SESSAO, type AuthFalso } from '../helpers/auth';
 
-const { auth, getConfig, getHorariosPublicos } = vi.hoisted(() => ({
+const { auth, getConfig } = vi.hoisted(() => ({
   auth: {} as AuthFalso,
   getConfig: vi.fn(),
-  getHorariosPublicos: vi.fn(),
 }));
 vi.mock('../../src/data/supabase', async () => {
   const { criarAuthFalso } = await import('../helpers/auth');
@@ -17,7 +16,6 @@ vi.mock('../../src/data/supabase', async () => {
   return { supabase: { auth }, configurado: true };
 });
 vi.mock('../../src/data/configuracoes', () => ({ getConfig, saveConfig: vi.fn() }));
-vi.mock('../../src/data/publico', () => ({ getHorariosPublicos }));
 vi.mock('../../src/ui/Agenda', () => ({ default: () => <h2>Agenda</h2> }));
 vi.mock('../../src/ui/Configuracoes', () => ({ default: () => <h2>Ajustes</h2> }));
 
@@ -26,7 +24,6 @@ import { emailDoUsuario } from '../../src/ui/Login';
 
 beforeEach(() => {
   localStorage.clear();
-  getHorariosPublicos.mockReset().mockRejectedValue(new Error('sem rede'));
   auth.sessao = null;
   auth.erroSessao = null;
   getConfig.mockReset().mockResolvedValue(CONFIG_TESTE);
@@ -34,7 +31,7 @@ beforeEach(() => {
 });
 
 describe('login e sessão', () => {
-  it('o login mostra a marca Amana, o nome do negócio e a frase', async () => {
+  it('o login mostra a marca Amana, o título e a frase', async () => {
     render(<App />);
     expect(await screen.findByRole('img', { name: 'Amana' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
@@ -81,11 +78,6 @@ describe('login e sessão', () => {
   it('emailDoUsuario acrescenta @dono.agenda e respeita e-mail completo', () => {
     expect(emailDoUsuario(' Joao ')).toBe('joao@dono.agenda');
     expect(emailDoUsuario('a@b.com')).toBe('a@b.com');
-  });
-
-  it('o login mostra o subtítulo', async () => {
-    render(<App />);
-    expect(await screen.findByText('Entre para ver sua agenda')).toBeInTheDocument();
   });
 
   it('enquanto lê a sessão, mostra o esqueleto de carregamento', () => {
@@ -183,28 +175,26 @@ describe('login e sessão', () => {
   });
 });
 
-describe('nome do negócio no login', () => {
-  it('mostra o nome guardado em amana:nome', async () => {
+describe('login do site', () => {
+  it('não mostra o nome do negócio guardado no aparelho', async () => {
     gravar('nome', 'Barbearia X');
     render(<App />);
-    expect(await screen.findByRole('heading', { level: 1, name: 'Barbearia X' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Entre na sua agenda' })).toBeInTheDocument();
+    expect(screen.queryByText('Barbearia X')).toBeNull();
+    expect(document.title).toBe('Amana');
   });
 
-  it('a chamada pública troca o nome e atualiza título e cache', async () => {
-    gravar('nome', 'Barbearia X');
-    getHorariosPublicos.mockResolvedValue({ nome_negocio: 'Novo Nome', horarios: [] });
-    render(<App />);
-    expect(await screen.findByRole('heading', { level: 1, name: 'Novo Nome' })).toBeInTheDocument();
-    expect(document.title).toBe('Novo Nome');
-    expect(ler<string>('nome')?.valor).toBe('Novo Nome');
-  });
-
-  it('se a chamada rejeita, nada muda e não aparece alerta', async () => {
-    gravar('nome', 'Barbearia X');
-    render(<App />);
-    await screen.findByLabelText('Usuário');
-    await waitFor(() => expect(getHorariosPublicos).toHaveBeenCalled());
-    expect(screen.getByRole('heading', { level: 1, name: 'Barbearia X' })).toBeInTheDocument();
-    expect(screen.queryByRole('alert')).toBeNull();
+  it('o barco anda com o que é preenchido; ao entrar, a agenda já está lá e o login sai de cena', async () => {
+    const { container } = render(<App />);
+    const viagem = () => Number((container.querySelector('.barco-navega') as SVGElement).style.getPropertyValue('--viagem'));
+    await userEvent.type(await screen.findByLabelText('Usuário'), 'joao1');
+    expect(viagem()).toBeCloseTo(0.5);
+    await userEvent.type(screen.getByLabelText('Senha'), 'segredo123');
+    expect(viagem()).toBeCloseTo(1);
+    act(() => auth.emitir('SIGNED_IN', SESSAO));
+    expect(await screen.findByRole('heading', { name: 'Agenda' })).toBeInTheDocument();
+    expect(container.querySelector('.login-tela')).toHaveAttribute('inert');
+    await waitFor(() => expect(container.querySelector('.login-tela')).toBeNull(), { timeout: 3000 });
+    expect(screen.getByRole('heading', { name: 'Agenda' })).toBeInTheDocument();
   });
 });

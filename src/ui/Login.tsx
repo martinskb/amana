@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { ehErroDeConexao } from '../data/auth';
 import { supabase } from '../data/supabase';
 import Chuva from './Chuva';
@@ -15,11 +15,19 @@ export function emailDoUsuario(usuario: string): string {
   return u.includes('@') ? u : `${u}@dono.agenda`;
 }
 
-export default function Login({ nome }: { nome: string }) {
+/** Entrar no Amana. Com `partindo` (a sessão chegou), o barco cruza a tela e a câmera sobe para a agenda. */
+export default function Login({ partindo }: { partindo: boolean }) {
   const [usuario, setUsuario] = useState('');
   const [senha, setSenha] = useState('');
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+
+  // o login é do site, não de um negócio
+  useEffect(() => {
+    document.title = 'Amana';
+  }, []);
+  // cada letra empurra o barco: metade do caminho é o usuário, metade a senha
+  const viagem = Math.min(usuario.trim().length, 5) / 10 + Math.min(senha.length, 6) / 12;
 
   async function entrar(e: FormEvent) {
     e.preventDefault();
@@ -32,14 +40,14 @@ export default function Login({ nome }: { nome: string }) {
   }
 
   return (
-    <main className="login">
+    <main className={`login-tela${partindo ? ' partindo' : ''}`} inert={partindo} aria-hidden={partindo || undefined}>
       <div className="login-cena">
         <Chuva altura={420} gotas={16} />
-        <Barco />
+        <Barco viagem={viagem} partindo={partindo} />
       </div>
-      <h1>{nome}</h1>
+      <div className="login">
+      <h1>Entre na sua agenda</h1>
       <p className="frase-mao">chega de "tem horário?"</p>
-      <p className="sutil subtitulo">Entre para ver sua agenda</p>
       <form onSubmit={entrar} className="login-form">
         <label>
           Usuário
@@ -68,6 +76,7 @@ export default function Login({ nome }: { nome: string }) {
         </button>
       </form>
       {erro && <p role="alert">{erro}</p>}
+      </div>
     </main>
   );
 }

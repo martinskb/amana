@@ -5,12 +5,12 @@ import { ehErroDeConexao } from '../data/auth';
 import { getConfig } from '../data/configuracoes';
 import { SemAcessoError, SemConexaoError } from '../data/erros';
 import { listPessoas } from '../data/pessoas';
-import { getHorariosPublicos } from '../data/publico';
 import { supabase } from '../data/supabase';
 import { apagarAgendaESessao, gravar, ler } from '../lib/cache';
-import { lembrarNome, nomeInicial } from '../lib/nomeNegocio';
+import { lembrarNome } from '../lib/nomeNegocio';
 import type { Config, Pessoa } from '../types';
 import { ConfigContext } from './contexto';
+import { usePrefereMenosMovimento } from './animacao';
 import Login from './Login';
 import TransicaoRota from './TransicaoRota';
 import Esqueleto from './Esqueleto';
@@ -145,7 +145,6 @@ function Telas() {
 
 /** Tudo o que pede login: a agenda e os Ajustes do dono. */
 export default function AppDoDono() {
-  const [nome, setNome] = useState(nomeInicial);
   // undefined = carregando; 'sem-conexao' = não deu para ler/renovar a sessão
   const [sessao, setSessao] = useState<Session | null | 'sem-conexao' | undefined>(undefined);
 
@@ -165,22 +164,16 @@ export default function AppDoDono() {
     return () => data.subscription.unsubscribe();
   }, [lerSessao]);
 
-  const semSessao = sessao === null;
+  // depois de entrar, o login fica por cima da agenda até o barco passar e a câmera subir
+  const menosMovimento = usePrefereMenosMovimento();
+  const [loginNaTela, setLoginNaTela] = useState(false);
+  if (sessao === null && !loginNaTela) setLoginNaTela(true);
+  const partindo = loginNaTela && !!sessao && !menosMovimento;
   useEffect(() => {
-    if (!semSessao) return;
-    // o login ainda não conhece a config: a chamada pública traz o nome; se falhar, nada muda
-    let ativo = true;
-    getHorariosPublicos(supabase)
-      .then((h) => {
-        if (!ativo || !h?.nome_negocio) return;
-        lembrarNome(h.nome_negocio);
-        setNome(h.nome_negocio);
-      })
-      .catch(() => {});
-    return () => {
-      ativo = false;
-    };
-  }, [semSessao]);
+    if (!partindo) return;
+    const t = setTimeout(() => setLoginNaTela(false), 2000); // o fim de camera-login, no estilo.css
+    return () => clearTimeout(t);
+  }, [partindo]);
 
   const semConexao = sessao === 'sem-conexao';
   useEffect(() => {
@@ -206,6 +199,14 @@ export default function AppDoDono() {
     if (configGuardada()) return <Telas key="guardado" />;
     return <SemConexao onTentarDeNovo={() => void lerSessao()} />;
   }
-  if (!sessao) return <Login nome={nome} />;
-  return <Telas key="sessao" />;
+  return (
+    <>
+      {sessao && (
+        <div key="sessao" className={partindo ? 'chegada' : undefined}>
+          <Telas />
+        </div>
+      )}
+      {(!sessao || partindo) && <Login key="login" partindo={partindo} />}
+    </>
+  );
 }
