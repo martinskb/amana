@@ -19,6 +19,7 @@ vi.mock('../../src/data/publico', () => ({
 }));
 
 import App from '../../src/ui/App';
+import Letreiro from '../../src/ui/Letreiro';
 import Agendar from '../../src/ui/publico/Agendar';
 
 const DADOS: HorariosPublicos = {
@@ -271,6 +272,11 @@ describe('página pública de agendamento', () => {
     await confirmar();
     expect(m.agendarPublico).toHaveBeenCalledWith(expect.anything(), 'Rui', '+5511987654321', '2026-11-18T12:00:00Z', null);
     expect(await screen.findByRole('heading', { name: 'Pronto, Rui!' })).toBeInTheDocument();
+  });
+
+  it('negócio ainda sem nome: não mostra o letreiro vazio', () => {
+    const { container } = render(<Letreiro>{' '}</Letreiro>);
+    expect(container).toBeEmptyDOMElement();
   });
 
   it('a chuva do topo é decoração escondida dos leitores de tela', async () => {

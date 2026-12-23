@@ -104,7 +104,7 @@ input[type='checkbox'] { min-height: 0; accent-color: var(--marca); }
 
 /* ===== Login e avisos ===== */
 .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.login { position: relative; max-width: 380px; margin: 0 auto; padding-top: 5vh; display: grid; gap: 12px; }
+.login { position: relative; max-width: 380px; margin: 0 auto; display: grid; gap: 12px; }
 .login > * { position: relative; }
 .login-cena > .chuva, .publico > .chuva, .publico-topo > .chuva { position: absolute; top: 0; left: -16px; right: -16px; }
 .login h1 { font-family: var(--fonte-titulo); font-weight: 800; letter-spacing: -0.04em; line-height: 1.05; font-size: 46px; color: var(--titulo); text-align: center; margin: 0; overflow-wrap: anywhere; animation: sobe-8 400ms var(--curva) both; }
@@ -158,7 +158,6 @@ input[type='checkbox'].chave:disabled { opacity: 0.55; }
 .esqueleto-gota { position: absolute; top: -50px; width: 1px; height: 46px; background: var(--marca); opacity: 0.8; transform: rotate(15deg); transform-origin: top; pointer-events: none; animation: gota-cai 1.2s linear infinite; }
 @keyframes gota-cai { from { transform: translateY(0) rotate(15deg); opacity: 0; } 15% { opacity: 0.8; } to { transform: translateY(260px) rotate(15deg); opacity: 0; } }
 
-.login .subtitulo { text-align: center; margin: -4px 0 12px; font-size: 16px; }
 /* campos como linha de escrever, sem cartão */
 .login-form { display: grid; gap: 4px; margin-top: 8px; }
 .login-form label { color: var(--sutil); font-weight: 500; }
@@ -273,6 +272,7 @@ p[role='alert'] { animation: treme 300ms var(--curva); }
   .circulado path, .nota-mao, .salvo-mao, .linha-tempo > li.lt-agora, .chuva::before { animation: none !important; }
   .circulado path, .seta-mao path { stroke-dashoffset: 0; }
   .gota-chuva, .carimbo .gota-pouso, .onda { display: none; }
+  .barco-navega { transition: none !important; }
   .barco-balanca, .rio, .seta-mao, .seta-mao path, .publico .capitulo::after { animation: none !important; }
   .troca-titulo, .valor-novo { animation-name: aparece !important; }
   button:not(:disabled):active, a.botao:active { transform: none; }
@@ -731,9 +731,22 @@ button.contorno { background: transparent; border-color: var(--marca); color: va
 @media (prefers-reduced-motion: reduce) { .publico .letreiro::after { animation: none; } }
 
 /* ===== Entrar: o popopô no rio, debaixo de chuva ===== */
-.login-cena { margin: 0 -16px 10px; overflow: hidden; }
+/* tela cheia e fixa: na hora de sair, ela desce inteira por cima da agenda que já carregou */
+.login-tela { position: fixed; z-index: 30; inset: 0; overflow: hidden auto; padding: 0 16px 24px; background: var(--fundo); }
+.login-cena { position: relative; margin: 0 -16px 14px; padding-top: 16vh; overflow: hidden; }
 .login-cena > .chuva { left: 0; right: 0; }
-.barco { position: relative; display: block; width: 100%; height: auto; overflow: visible; }
+.barco { position: relative; display: block; width: 78%; height: auto; overflow: visible; --folga: 100px; --fora: 640px; }
+/* as medidas são as do desenho (400 = o barco inteiro) */
+.barco-navega { transform: translateX(calc(var(--viagem) * var(--folga))); transition: transform 1100ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+.barco-navega.partindo { transform: translateX(var(--fora)); transition: transform 1300ms cubic-bezier(0.55, 0, 0.75, 0.6); }
+.login { transition: opacity 250ms ease-out; }
+.login-tela.partindo { overflow: hidden; animation: camera-login 1000ms cubic-bezier(0.65, 0, 0.25, 1) 950ms both; }
+.login-tela.partindo .login { opacity: 0; }
+@keyframes camera-login { to { transform: translateY(100%); } }
+/* a agenda vem do alto, colada no login: é a câmera que sobe */
+.chegada { height: 100dvh; clip-path: inset(0 -40px); animation: camera-agenda 1000ms cubic-bezier(0.65, 0, 0.25, 1) 950ms both; }
+@keyframes camera-agenda { from { transform: translateY(-100dvh); } }
+html:has(.chegada) { overflow: hidden; }
 .barco text { font-family: var(--fonte-letreiro); font-size: 34px; text-anchor: middle; }
 .barco-balanca { transform-origin: 200px 150px; animation: balanca 3.6s ease-in-out infinite alternate; }
 @keyframes balanca { from { transform: rotate(-0.8deg) translateY(-1px); } to { transform: rotate(0.9deg) translateY(4px); } }
@@ -770,12 +783,14 @@ button.contorno { background: transparent; border-color: var(--marca); color: va
   .publico.equipe:has(.equipe-dia) { display: grid; grid-template-columns: 1fr 1fr; gap: 0 56px; align-items: start; }
   .publico.equipe > h1, .publico.equipe > p { grid-column: 1 / -1; }
 
-  /* entrar: o rio na metade esquerda, o formulário na direita */
-  .login { max-width: 400px; margin: 0 0 0 calc(55vw + 4vw - 32px); min-height: 100vh; align-content: center; padding: 0; }
-  .login > .login-cena { position: fixed; top: 0; bottom: 0; left: 0; width: 55vw; margin: 0; display: flex; align-items: flex-end; background: linear-gradient(var(--fundo), #24132c); }
-  .login-cena .barco { margin-bottom: 14vh; }
-  .login-cena::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: calc(14vh + 1px); background: var(--fundo); }
-  .login h1, .login .frase-mao, .login .subtitulo { text-align: left; }
+  /* entrar: o rio atravessa a tela, o barco à esquerda e o formulário à direita, acima da água */
+  .login-tela { padding: 0; }
+  .login { max-width: 420px; margin: 0 0 0 60vw; min-height: 100vh; align-content: center; padding: 0 0 24vh; }
+  .login-tela > .login-cena { position: absolute; inset: 0; margin: 0; padding: 0; display: flex; align-items: flex-end; background: linear-gradient(var(--fundo) 420px, #2a1533); }
+  .login-cena .barco { width: min(40vw, 72vh); margin: 0 0 6vh 1vw; --folga: 160px; --fora: 1400px; }
+  .login-cena::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: calc(6vh + 1px); background: var(--fundo); }
+  .login h1 { font-size: clamp(46px, 4vw, 68px); }
+  .login h1, .login .frase-mao { text-align: left; }
   .login .frase-mao { font-size: 32px; transform-origin: left; }
 }
 @media (min-width: 1280px) {

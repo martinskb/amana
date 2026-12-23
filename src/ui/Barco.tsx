@@ -1,7 +1,13 @@
-/** O popopô, barco de madeira dos rios do Pará, com "amana" pintado no casco. É a marca na tela de entrar. */
-export default function Barco() {
+import type { CSSProperties } from 'react';
+
+/**
+ * O popopô, barco de madeira dos rios do Pará, com "amana" pintado no casco. É a marca na tela de entrar.
+ * `viagem` (0 a 1) é o quanto ele já andou com o que a pessoa preencheu; `partindo`, ele cruza a tela.
+ */
+export default function Barco({ viagem, partindo }: { viagem: number; partindo: boolean }) {
   return (
     <svg className="barco" viewBox="0 0 400 200" role="img" aria-label="Amana">
+      <g className={`barco-navega${partindo ? ' partindo' : ''}`} style={{ '--viagem': viagem } as CSSProperties}>
       <g className="barco-balanca">
         {/* toldo, colunas e meia parede da cabine */}
         <path d="M66 26C130 18 226 18 288 24L300 38H56Z" fill="var(--marca)" />
@@ -21,9 +27,10 @@ export default function Barco() {
         <text x="186" y="130" fill="var(--agora)">amana</text>
         <text x="184" y="128" fill="#7a35a8">amana</text>
       </g>
-      {/* o rio, a caneta, passa na frente do casco */}
-      <path className="rio" d="M-60 156q15-9 30 0t30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0V260H-60Z" />
-      <path className="rio fundo" d="M-60 176q20-9 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0V260H-60Z" />
+      </g>
+      {/* o rio, a caneta, passa na frente do casco; comprido para atravessar a tela do PC */}
+      <path className="rio" d={`M-180 151q15-9 30 0${'t30 0'.repeat(60)}V260H-180Z`} />
+      <path className="rio fundo" d={`M-140 176q20-9 40 0${'t40 0'.repeat(45)}V260H-140Z`} />
     </svg>
   );
 }
