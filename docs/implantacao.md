@@ -1,97 +1,101 @@
-# Implantação para um cliente (checklist)
+**English** | [Português](implantacao.pt-BR.md)
 
-Tudo fica nas contas do cliente. Ative a **verificação em duas etapas** em cada conta criada (Google, Supabase, GitHub, Cloudflare).
+# Deploying for a customer (checklist)
 
-## 1. Conta Google
+Everything stays in the customer's accounts. Turn on **two-step verification** on every account created (Google, Supabase, GitHub, Cloudflare).
 
-- [ ] Criar ou confirmar uma conta Google dedicada ao negócio. Ativar a verificação em duas etapas.
+The app is in Portuguese, so button and menu names are quoted as they appear.
+
+## 1. Google account
+
+- [ ] Create or confirm a Google account dedicated to the business. Turn on two-step verification.
 
 ## 2. Supabase
 
-- [ ] Criar a conta em supabase.com (entrar com a conta Google do negócio) e um projeto na região São Paulo. Guardar a senha do banco **com o cliente**.
-- [ ] Em **SQL Editor**, rodar, nesta ordem, `supabase/migrations/0001_init.sql`, `supabase/migrations/0002_link_publico.sql`, `supabase/migrations/0003_backup_drive.sql`, `supabase/migrations/0004_link_seguranca.sql`, `supabase/migrations/0005_servico_no_link.sql`, `supabase/migrations/0006_pessoas.sql`, `supabase/migrations/0007_link_equipe.sql`, `supabase/migrations/0008_backup_sem_link.sql`, `supabase/migrations/0009_limpeza.sql` e `supabase/seed.sql`. (Projeto que já existia: rodar só as migrações que faltam, em ordem. A 0006 vai **antes** de publicar a versão do app com pessoas; veja "Atualizar para a versão com pessoas" abaixo.)
-- [ ] Em **Authentication → Users → Add user → Create new user**, criar o dono com o e-mail `<usuario>@dono.agenda` (por exemplo `joao@dono.agenda`), uma senha de **8 ou mais caracteres** e **Auto Confirm User** marcado. No app, o dono entra com o usuário (`joao`) e a senha. Esse e-mail nunca recebe mensagens: se o dono esquecer a senha, troque aqui no painel.
-- [ ] Copiar o **User UID** desse usuário e rodar no SQL Editor:
+- [ ] Create the account at supabase.com (signing in with the business's Google account) and a project in the São Paulo region. Keep the database password **with the customer**.
+- [ ] In the **SQL Editor**, run, in this order, `supabase/migrations/0001_init.sql`, `0002_link_publico.sql`, `0003_backup_drive.sql`, `0004_link_seguranca.sql`, `0005_servico_no_link.sql`, `0006_pessoas.sql`, `0007_link_equipe.sql`, `0008_backup_sem_link.sql`, `0009_limpeza.sql`, `0010_preco.sql`, `0011_varios_servicos.sql` (all in `supabase/migrations/`) and `supabase/seed.sql`. (Existing project: run only the missing migrations, in order. 0006 goes **before** publishing the app version with staff; see "Updating to the version with staff" below.)
+- [ ] In **Authentication → Users → Add user → Create new user**, create the owner with the email `<username>@dono.agenda` (for example `joao@dono.agenda`), a password of **8 or more characters** and **Auto Confirm User** checked. In the app, the owner signs in with the username (`joao`) and password. That email never receives messages: if the owner forgets the password, change it here in the dashboard.
+- [ ] Copy that user's **User UID** and run in the SQL Editor:
       `insert into donos (user_id) values ('<User UID>');`
-      Sem isso o app mostra "Esta conta não tem acesso a esta agenda."
-- [ ] Em **Authentication → Sign In / Providers**, **desligar "Allow new users to sign up"**. Só o dono entra.
-- [ ] Não precisa de SMTP, modelo de e-mail nem login com Google: o login é por usuário e senha.
-- [ ] Anotar **Project URL** e a chave **anon / publishable** (Project Settings → API). **Nunca** usar a chave `service_role` no site.
+      Without this the app shows "Esta conta não tem acesso a esta agenda." (this account has no access).
+- [ ] In **Authentication → Sign In / Providers**, **turn off "Allow new users to sign up"**. Only the owner gets in.
+- [ ] No SMTP, email template or Google login needed: sign-in is by username and password.
+- [ ] Note the **Project URL** and the **anon / publishable** key (Project Settings → API). **Never** use the `service_role` key on the site.
 
 ## 3. GitHub
 
-- [ ] Criar a conta do cliente e gerar um repositório a partir do repositório-modelo (**Use this template**).
+- [ ] Create the customer's account and generate a repository from the template repository (**Use this template**).
 
 ## 4. Cloudflare Pages
 
-- [ ] Antes da primeira entrega: confirmar nos termos do plano gratuito que o uso comercial é permitido.
-- [ ] Criar a conta, **Workers & Pages → Create → Pages → Connect to Git**, escolher o repositório do cliente.
-- [ ] Build command `npm run build`, output `dist`, variável `NODE_VERSION` = `22` ou mais nova.
-- [ ] Variáveis de ambiente: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_NOME_NEGOCIO`.
+- [ ] Before the first delivery: confirm in the free plan's terms that commercial use is allowed.
+- [ ] Create the account, **Workers & Pages → Create → Pages → Connect to Git**, choose the customer's repository.
+- [ ] Build command `npm run build`, output `dist`, variable `NODE_VERSION` = `22` or newer.
+- [ ] Environment variables: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_NOME_NEGOCIO` (business name).
 
-## 5. Configuração inicial (no app)
+## 5. Initial setup (in the app)
 
-- [ ] Entrar com o usuário e a senha do dono. Em **Ajustes**: nome do negócio, **WhatsApp do negócio**, expediente, folgas, **duração de cada horário**, **quantos dias o link mostra**, mensagens (livres com `{link}`, lembrete e cancelamento).
-- [ ] Em **Ajustes → Serviços**, cadastrar os serviços com a duração de cada um (o link pede o serviço quando há algum ativo).
-- [ ] No topo da Agenda, tocar em **Copiar link** e mandar para o dono divulgar.
+- [ ] Sign in with the owner's username and password. In **Ajustes** (settings): business name, **business WhatsApp**, working hours, days off, **slot duration**, **how many days the link shows**, messages (free slots with `{link}`, reminder and cancellation).
+- [ ] In **Ajustes → Serviços** (services), register the services with each duration (the link asks for the service when any is active).
+- [ ] At the top of the Agenda, tap **Copiar link** (copy link) and send it to the owner to share.
 
-## 5b. Backup automático (Google Drive)
+## 5b. Automatic backup (Google Drive)
 
-- [ ] No app, em **Ajustes → Backup**, tocar em **Gerar chave de backup** e copiar a chave (ela aparece uma vez só).
-- [ ] Em **script.google.com**, entrando com a **conta Google do negócio**, criar um projeto chamado "Backup da Agenda".
-- [ ] Copiar para o projeto os arquivos da pasta `apps-script/` do repositório:
-  - `logica.js`, num arquivo de script;
-  - `Backup.gs`, noutro arquivo de script;
-  - o conteúdo de `appsscript.json`, depois de ligar "Mostrar o arquivo de manifesto 'appsscript.json'" nas Configurações do projeto.
-- [ ] No topo do `Backup.gs`, preencher `SUPABASE_URL` e `SUPABASE_ANON_KEY` (a chave pública; **nunca** a `service_role`).
-- [ ] Em **Configurações do projeto → Propriedades do script**, adicionar a propriedade `CHAVE_BACKUP` com a chave do app. Ela não vai no código.
-- [ ] Escolher a função **instalar** e tocar em **Executar**. Autorizar com a conta do negócio. Se aparecer "O Google não verificou este app", tocar em "Avançado" → "Acessar Backup da Agenda": o script é do próprio negócio.
-- [ ] Conferir no Drive a pasta **Backups da Agenda** com a planilha `Backup Agenda AAAA-MM-DD` e o arquivo `backup-agenda-AAAA-MM-DD.json`, e no app, em Ajustes, **Último backup** com a data de agora.
-- [ ] Se um dia gerar uma chave nova no app, trocar o valor da propriedade `CHAVE_BACKUP` (a antiga para de funcionar na hora).
-- [ ] Ao autorizar, o Google pede acesso ao Drive inteiro: o `DriveApp` do Apps Script não funciona com o acesso restrito (`drive.file`). O script só mexe na pasta "Backups da Agenda"; use de preferência uma conta Google só do negócio.
-- Observação: o acesso semanal do script ao Supabase pode ajudar a evitar a pausa do plano gratuito, mas isso não é garantido. Continua valendo o passo de reativação do manual.
+- [ ] In the app, under **Ajustes → Backup**, tap **Gerar chave de backup** (generate backup key) and copy the key (shown only once).
+- [ ] At **script.google.com**, signed in with the **business's Google account**, create a project called "Backup da Agenda".
+- [ ] Copy into the project the files from the repository's `apps-script/` folder:
+  - `logica.js`, in one script file;
+  - `Backup.gs`, in another script file;
+  - the contents of `appsscript.json`, after enabling "Show 'appsscript.json' manifest file" in the project settings.
+- [ ] At the top of `Backup.gs`, fill in `SUPABASE_URL` and `SUPABASE_ANON_KEY` (the public key; **never** `service_role`).
+- [ ] In **Project Settings → Script properties**, add the property `CHAVE_BACKUP` with the key from the app. It does not go in the code.
+- [ ] Select the **instalar** function and click **Run**. Authorize with the business's account. If "Google hasn't verified this app" appears, click "Advanced" → "Go to Backup da Agenda": the script belongs to the business itself.
+- [ ] Check in Drive the folder **Backups da Agenda** with the spreadsheet `Backup Agenda YYYY-MM-DD` and the file `backup-agenda-YYYY-MM-DD.json`, and in the app, under Ajustes, **Último backup** (last backup) with the current date.
+- [ ] If you ever generate a new key in the app, replace the value of the `CHAVE_BACKUP` property (the old one stops working immediately).
+- [ ] When authorizing, Google asks for access to the whole Drive: Apps Script's `DriveApp` does not work with restricted access (`drive.file`). The script only touches the "Backups da Agenda" folder; preferably use a Google account just for the business.
+- Note: the script's weekly access to Supabase may help keep the free plan from pausing, but that is not guaranteed. The reactivation step in the manual still applies.
 
-## 5c. Atualizar para a versão com pessoas (projeto que já estava no ar)
+## 5c. Updating to the version with staff (project already live)
 
-- [ ] No **SQL Editor**, rodar `supabase/migrations/0006_pessoas.sql`. Ela cria a "Pessoa 1", sem nome, que faz todos os serviços e fica com todos os agendamentos e horários extras que já existem.
-- [ ] Só depois publicar o site novo (merge na `main`). Com uma pessoa só, a agenda e o link ficam iguais aos de antes.
-- [ ] No projeto do Apps Script, trocar o conteúdo de `logica.js` pelo da pasta `apps-script/` do repositório. O backup passa a ter a aba **Pessoas** e a coluna **Pessoa** nos agendamentos. Não precisa rodar `instalar` de novo.
-- [ ] Conferir em Ajustes o capítulo **Pessoas** com a "Pessoa 1". Se o negócio tiver mais gente, cadastrar cada uma e marcar os serviços que ela faz.
+- [ ] In the **SQL Editor**, run `supabase/migrations/0006_pessoas.sql`. It creates "Pessoa 1", unnamed, who performs all services and gets all existing appointments and extra slots.
+- [ ] Only then publish the new site (merge into `main`). With a single person, the schedule and link look the same as before.
+- [ ] In the Apps Script project, replace the contents of `logica.js` with the one in the repository's `apps-script/` folder. The backup gains the **Pessoas** tab and the **Pessoa** column in appointments. No need to run `instalar` again.
+- [ ] Check in Ajustes the **Pessoas** (staff) section with "Pessoa 1". If the business has more people, register each one and mark the services they perform.
 
-## 5d. Atualizar para a versão com o link da equipe
+## 5d. Updating to the version with the staff link
 
-- [ ] No **SQL Editor**, rodar `supabase/migrations/0007_link_equipe.sql` **antes** de publicar o app (o painel da pessoa lê as colunas novas).
-- [ ] Publicar o site. Nada muda para quem não gerar link.
-- [ ] Conferir: em Ajustes → Pessoas → uma pessoa → **Criar link**, abrir o link numa aba anônima e ver os clientes dela de hoje e de amanhã.
-- [ ] Rodar também `supabase/migrations/0008_backup_sem_link.sql` (pode ser a qualquer hora): o backup do Drive deixa de levar o código dos links. Backup não restaura links; depois de restaurar, crie de novo em Ajustes.
+- [ ] In the **SQL Editor**, run `supabase/migrations/0007_link_equipe.sql` **before** publishing the app (the person panel reads the new columns).
+- [ ] Publish the site. Nothing changes for those who do not generate a link.
+- [ ] Check: in Ajustes → Pessoas → a person → **Criar link** (create link), open the link in a private tab and see their customers for today and tomorrow.
+- [ ] Also run `supabase/migrations/0008_backup_sem_link.sql` (any time): the Drive backup stops including the link codes. Backups do not restore links; after restoring, create them again in Ajustes.
 
-## 5e. Limpeza automática
+## 5e. Automatic cleanup
 
-- [ ] No **SQL Editor**, rodar `supabase/migrations/0009_limpeza.sql`.
-- [ ] Em **Database → Extensions**, ligar a extensão `pg_cron`.
-- [ ] No **SQL Editor**, rodar `supabase/cron/limpeza.sql`.
-- [ ] Conferir o agendamento rodando:
+- [ ] In the **SQL Editor**, run `supabase/migrations/0009_limpeza.sql`.
+- [ ] In **Database → Extensions**, enable the `pg_cron` extension.
+- [ ] In the **SQL Editor**, run `supabase/cron/limpeza.sql`.
+- [ ] Check the job is scheduled:
       `select jobname, schedule, command from cron.job;`
-- [ ] **Atenção:** só ligue o `pg_cron` e agende a limpeza **depois** que o site novo estiver no ar (o site antigo não espera agendamentos com cliente apagado e quebra).
+- [ ] **Warning:** only enable `pg_cron` and schedule the cleanup **after** the new site is live (the old site does not expect appointments with a deleted customer and breaks).
 
-## 6. Teste no iPhone do cliente
+## 6. Test on the customer's iPhone
 
-- [ ] **Limite por IP no projeto real** (uma vez por projeto). Com um horário livre do link, chame a função mandando IPs forjados:
+- [ ] **Per-IP limit on the real project** (once per project). With a free slot from the link, call the function sending forged IPs:
       ```bash
       curl -s "$VITE_SUPABASE_URL/rest/v1/rpc/agendar_publico" -H "apikey: $VITE_SUPABASE_ANON_KEY" \
         -H "Content-Type: application/json" -H "X-Forwarded-For: 6.6.6.6" -H "X-Real-IP: 6.6.6.6" \
-        -d '{"nome":"Teste IP","telefone":"11900000000","inicio":"<um horário livre em ISO>"}'
+        -d '{"nome":"Teste IP","telefone":"11900000000","inicio":"<a free slot in ISO format>"}'
       ```
-      No SQL Editor, `select ip from tentativas_publicas order by id desc limit 1;` precisa mostrar o **IP real** da sua conexão, não `6.6.6.6`. (Mandar `CF-Connecting-IP` forjado faz a Cloudflare recusar o pedido com "error code: 1000", o esperado.) Repita mais 3 vezes em horários diferentes: a quarta resposta tem que ser `"erro": "limite"`. Depois apague os agendamentos, o cliente "Teste IP" e as tentativas. Verificado no projeto de teste em 2026-11-11.
-- [ ] Abrir o **link de agendamento** no celular de outra pessoa (sem login) e marcar um horário de teste; conferir que ele aparece na agenda como "pelo link".
-- [ ] Abrir o link no Safari → **Adicionar à Tela de Início** → abrir pelo ícone.
-- [ ] Fazer login pelo app instalado com usuário e senha, marcar um horário, gerar horários livres e mandar um lembrete.
-- [ ] Fazer um backup e **testar a restauração** num projeto de teste:
+      In the SQL Editor, `select ip from tentativas_publicas order by id desc limit 1;` must show your connection's **real IP**, not `6.6.6.6`. (Sending a forged `CF-Connecting-IP` makes Cloudflare refuse the request with "error code: 1000", as expected.) Repeat 3 more times with different slots: the fourth response must be `"erro": "limite"`. Then delete the appointments, the "Teste IP" customer and the attempts. Verified on the test project on 2026-11-11.
+- [ ] Open the **booking link** on someone else's phone (no login) and book a test slot; check it appears in the schedule as "pelo link" (via link).
+- [ ] Open the link in Safari → **Add to Home Screen** → open from the icon.
+- [ ] Sign in to the installed app with username and password, book a slot, generate free slots and send a reminder.
+- [ ] Make a backup and **test restoring** it in a test project:
       `SUPABASE_DB_URL='postgresql://…' SUPABASE_CA_CERT=prod-ca-2021.crt npx tsx scripts/restore.ts backup.json`
-      (o certificado da CA se baixa em Project Settings → Database → SSL Configuration)
-- [ ] Combinar de abrir o app depois de alguns dias para conferir se o login continua ativo.
+      (download the CA certificate at Project Settings → Database → SSL Configuration)
+- [ ] Agree to open the app after a few days to check the login is still active.
 
-## 7. Entrega
+## 7. Handover
 
-- [ ] Entregar o `docs/manual-cliente.md` (uma página).
-- [ ] Registrar por escrito a aprovação do escopo (guardar a conversa).
+- [ ] Hand over `docs/manual-cliente.md` (one page).
+- [ ] Record the scope approval in writing (keep the conversation).

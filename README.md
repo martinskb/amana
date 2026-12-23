@@ -1,99 +1,103 @@
+**English** | [Português](README.pt-BR.md)
+
 # Amana
 
-*Amana* quer dizer "chuva" em tupi. Em Belém, a chuva da tarde é o alívio depois do mormaço; a Amana é o alívio de quem passa o dia respondendo "tem horário?" no WhatsApp.
+*Amana* means "rain" in Tupi, an Indigenous Brazilian language. In Belém, the afternoon rain is the relief after the muggy heat; Amana is the relief for whoever spends the day answering "do you have a slot?" on WhatsApp.
 
-Agenda online para pequenos negócios de serviço, como barbearias, salões e estúdios, feita para quem organiza tudo pelo celular, atendendo sozinho ou com uma equipe pequena.
+Online scheduling for small service businesses, such as barbershops, salons and studios, made for people who organize everything on their phone, working alone or with a small team. The interface is in Portuguese.
 
-O dono instala a agenda na tela de início do celular, como um aplicativo. O cliente recebe um link, escolhe o serviço, o dia e o horário e marca sozinho, sem baixar nada nem criar conta. Do outro lado, o dono vê o horário aparecer na agenda e conversa com o cliente pelo WhatsApp com mensagens já prontas.
+The owner installs the schedule on the phone's home screen, like an app. The customer gets a link, picks the service, day and time and books by themselves, without downloading anything or creating an account. On the other side, the owner sees the booking appear and talks to the customer on WhatsApp with ready-made messages.
 
-## O que ela faz
+## What it does
 
-**Para o dono**
-- Agenda do dia e da semana, com os horários livres à mostra.
-- Marcar, confirmar, concluir, editar e cancelar atendimentos, com mensagens de WhatsApp prontas para cada caso.
-- Lembrete dos clientes de amanhã com um toque.
-- Expediente por dia da semana (manhã e tarde, por exemplo), folgas, horários fechados e horários extras.
-- Serviços com duração própria: um "Corte + barba" de 60 minutos ocupa uma hora inteira na agenda.
-- Várias pessoas atendendo: cada uma com os serviços que faz, folgas próprias e agenda própria, com filtro por pessoa. Com uma pessoa só, nada disso aparece.
-- Link da agenda para cada pessoa da equipe: sem login e só para olhar, mostra os clientes dela de hoje e de amanhã. O dono troca o link quando quiser e decide se ele mostra o WhatsApp dos clientes.
-- Lista de clientes com busca e histórico.
-- Backup automático toda semana no Google Drive, e backup manual quando quiser.
+**For the owner**
+- Day and week views, with free slots visible.
+- Book, confirm, complete, edit and cancel appointments, with a ready-made WhatsApp message for each case.
+- One-tap reminder for tomorrow's customers.
+- Working hours per weekday (morning and afternoon, for example), days off, blocked and extra time slots.
+- Optional price per service, shown on the booking link (no payment in the app).
+- Services with their own duration: a 60-minute "Haircut + beard" takes a full hour in the schedule.
+- Several staff members: each with the services they perform, their own days off and schedule, with a filter by person. With a single person, none of this shows up.
+- A schedule link for each staff member: no login and read-only, it shows their customers for today and tomorrow. The owner can change the link at any time and decides whether it shows customers' WhatsApp numbers.
+- Customer list with search and history.
+- Automatic weekly backup to Google Drive, and manual backup on demand.
 
-**Para o cliente, pelo link de agendamento**
-- Escolhe o serviço, o dia e um horário em que esse serviço cabe por inteiro.
-- Quando mais de uma pessoa faz o serviço, escolhe com quem, ou "Sem preferência".
-- Informa só o nome e o WhatsApp.
-- Nunca vê dados de outros clientes, só os horários livres.
+**For the customer, through the booking link**
+- Can book more than one service in the same visit (durations add up).
+- Picks the service, the day and a time where that service fits entirely.
+- When more than one person performs the service, picks who, or "No preference".
+- Gives only name and WhatsApp number.
+- Never sees other customers' data, only free slots.
 
-## Como funciona por dentro
+## How it works inside
 
-| Parte | Ferramenta |
+| Part | Tool |
 |---|---|
-| Aplicativo | React + TypeScript, empacotado com Vite e instalável como PWA |
-| Banco, login e regras de acesso | Supabase (Postgres com RLS) |
-| Hospedagem do site | Cloudflare, que publica cada mudança na `main` |
-| Backup automático | Google Apps Script no Drive do próprio negócio |
+| App | React + TypeScript, bundled with Vite and installable as a PWA |
+| Database, login and access rules | Supabase (Postgres with RLS) |
+| Site hosting | Cloudflare, which publishes every change to `main` |
+| Automatic backup | Google Apps Script in the business's own Drive |
 
-Cada negócio tem tudo nas próprias contas (Google, Supabase, GitHub e Cloudflare). Não existe servidor central nem dado de um cliente misturado com o de outro.
+Each business has everything in its own accounts (Google, Supabase, GitHub and Cloudflare). There is no central server, and no customer's data is mixed with another's.
 
-As regras importantes ficam no banco, não só no aplicativo. A página pública não lê nenhuma tabela: ela só chama duas funções, `horarios_publicos()` e `agendar_publico()`. É no banco que se confere de novo se o horário está livre, se o serviço está ativo e se o pedido respeita os limites contra abuso (por IP, por WhatsApp e no total por hora). Assim, dois clientes nunca ficam com o mesmo horário, mesmo marcando ao mesmo tempo.
+The important rules live in the database, not only in the app. The public page reads no table: it only calls two functions, `horarios_publicos()` (public slots) and `agendar_publico()` (public booking). The database checks again that the slot is free, that the service is active and that the request respects the anti-abuse limits (per IP, per WhatsApp number and in total per hour). This way two customers never get the same slot, even when booking at the same time.
 
-## Rodar no computador
+## Run locally
 
-Precisa de Node 22 ou mais novo.
+Requires Node 22 or newer.
 
 ```bash
 npm install
-cp .env.example .env   # preencha VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY e VITE_NOME_NEGOCIO
-npm run dev            # abre o app em modo de desenvolvimento
-npm test               # roda todos os testes
-npm run build          # gera o site em dist/
+cp .env.example .env   # fill in VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY and VITE_NOME_NEGOCIO (business name)
+npm run dev            # opens the app in development mode
+npm test               # runs all tests
+npm run build          # builds the site into dist/
 ```
 
-Para conferir o visual de todas as telas com dados de exemplo (sem Supabase de verdade), `node scripts/prints/tirar-prints.mjs <pasta>` sobe um Supabase falso e o app e tira prints a 360, 390 e 1280 px num Chromium headless (`NAVEGADOR=` escolhe o navegador; `PORTA_FALSO`, `PORTA_APP` e `PORTA_CDP` mudam as portas).
+To check the look of every screen with sample data (without a real Supabase), `node scripts/prints/tirar-prints.mjs <folder>` starts a fake Supabase and the app and takes screenshots at 360, 390 and 1280 px in a headless Chromium (`NAVEGADOR=` picks the browser; `PORTA_FALSO`, `PORTA_APP` and `PORTA_CDP` change the ports).
 
-Os testes de banco usam o PGlite, um Postgres que roda dentro do próprio processo, com as mesmas migrações da produção. Não é preciso ter um Supabase para rodá-los.
+Database tests use PGlite, a Postgres that runs inside the process itself, with the same migrations as production. You do not need a Supabase project to run them.
 
-## Organização do código
+## Code layout
 
 ```
 src/
-  lib/        regras sem dependência de tela: horários livres, telefone, WhatsApp, backup
-  data/       acesso ao Supabase
-  ui/         telas do dono
-  ui/publico/ página de agendamento do cliente
+  lib/        screen-independent rules: free slots, phone, WhatsApp, backup
+  data/       Supabase access
+  ui/         owner screens
+  ui/publico/ customer booking page
 supabase/
-  migrations/ esquema do banco, em ordem (0001, 0002, …)
-  seed.sql    configuração inicial
-apps-script/  backup automático no Google Drive
-scripts/      restauração de backup
-tests/        testes de regras, dados, banco e telas
-docs/         guia de implantação e manual do cliente
+  migrations/ database schema, in order (0001, 0002, …)
+  seed.sql    initial configuration
+apps-script/  automatic backup to Google Drive
+scripts/      backup restore
+tests/        tests of rules, data, database and screens
+docs/         deployment guide and owner manual
 ```
 
-## Mudanças no banco
+## Database changes
 
-Cada mudança no banco vira um arquivo novo em `supabase/migrations/`, numerado em sequência. Arquivos que já foram aplicados não são editados.
+Each database change is a new, sequentially numbered file in `supabase/migrations/`. Files already applied are not edited.
 
-Para atualizar um projeto que já está no ar, rode no **SQL Editor** do Supabase só as migrações que ainda faltam, em ordem. Quando uma migração muda o que a página pública recebe ou envia, publique o site primeiro e aplique a migração depois. Assim, quem estiver com a página aberta não é pego no meio da troca.
+To update a live project, run in Supabase's **SQL Editor** only the missing migrations, in order. When a migration changes what the public page receives or sends, publish the site first and apply the migration afterwards, so whoever has the page open is not caught mid-change.
 
-A exceção é a `0006_pessoas.sql`: o app novo já lê as pessoas, então aplique a 0006 **antes** de publicar esta versão. O app e a página antigos continuam funcionando com o banco novo (os agendamentos sem pessoa vão para a primeira pessoa livre).
+The exception is `0006_pessoas.sql`: the new app already reads the staff members, so apply 0006 **before** publishing that version. The old app and page keep working with the new database (bookings without a person go to the first free one).
 
-## Implantação e uso
+## Deployment and use
 
-- [Guia de implantação](docs/implantacao.md): passo a passo para colocar a agenda no ar para um novo negócio.
-- [Manual do cliente](docs/manual-cliente.md): guia curto para o dono do negócio usar no dia a dia.
+- [Deployment guide](docs/implantacao.md): step by step to put the schedule online for a new business.
+- [Owner manual](docs/manual-cliente.md) (Portuguese only): short guide for the business owner's daily use.
 
-## Restaurar um backup
+## Restoring a backup
 
-O backup é um arquivo JSON com clientes, serviços, pessoas (e quem faz cada serviço), agendamentos, configurações e horários fechados ou extras. Backups antigos, de antes das pessoas, também restauram: o script cria a pessoa única, como a migração 0006. Para colocá-lo de volta no banco:
+The backup is a JSON file with customers, services, staff (and who performs each service), appointments, settings and blocked or extra slots. Old backups from before staff support also restore: the script creates the single person, as migration 0006 does. To put it back into the database:
 
 ```bash
-SUPABASE_DB_URL='postgresql://postgres:SENHA@db.XXXX.supabase.co:5432/postgres' \
+SUPABASE_DB_URL='postgresql://postgres:PASSWORD@db.XXXX.supabase.co:5432/postgres' \
 SUPABASE_CA_CERT=prod-ca-2021.crt \
-  npx tsx scripts/restore.ts backup-agenda-AAAA-MM-DD.json
+  npx tsx scripts/restore.ts backup-agenda-YYYY-MM-DD.json
 ```
 
-`SUPABASE_CA_CERT` é o certificado do Supabase (Project Settings → Database → SSL Configuration). Com ele, a conexão confere que está mesmo falando com o seu banco.
+`SUPABASE_CA_CERT` is Supabase's certificate (Project Settings → Database → SSL Configuration). With it, the connection verifies it is really talking to your database.
 
-Se o banco já tiver dados, o script para e pede `--confirmar-substituir`. Essa opção apaga tudo antes de restaurar, então use só quando tiver certeza.
+If the database already has data, the script stops and asks for `--confirmar-substituir` (confirm replace). That option erases everything before restoring, so use it only when you are sure.
